@@ -26,6 +26,9 @@ namespace ELK
 		/// <summary>Whether the slot fires in map view when its cfg node has no "map" value.</summary>
 		public bool mapDefault;
 
+		/// <summary>Heading drawn above the slot's row when it differs from the previous visible row's; null = none.</summary>
+		public string section;
+
 		public ElkSlot(string id, string displayName, Action<Vessel> fire)
 			: this(id, displayName, fire, ElkGroups.Squad, null, null)
 		{
@@ -184,6 +187,31 @@ namespace ELK
 			new ElkSlot("MJ_NODE_EXECUTE_TOGGLE", "Node: Execute / abort", ElkMjBridge.NodeExecuteToggle, ElkGroups.MechJeb2Plus, ElkMjBridge.IsInstalled, ElkMjBridge.NodeAbort),
 			new ElkSlot("MJ_MENU_TOGGLE", "MechJeb: Show/hide menu", ElkMjBridge.MenuToggle, ElkGroups.MechJeb2Plus, ElkMjBridge.IsInstalled),
 
+			// --- MechJeb2, tab 3 (Maneuver Planner) --- Each is the planner's
+			// "Create node" for one operation with the window's parameters and
+			// time reference (session only: MechJeb never saves them), always a
+			// new node after the last one. A failure (e.g. no target) shows
+			// MechJeb's own error text; no-op if the planner is hidden (career).
+			// "advanced transfer" is left out: its node exists only after the
+			// porkchop search started from the window. No `off`: makes nodes.
+			MjPlan("MJ_PLAN_CIRCULARIZE", "Circularize", "OperationCircularize", PlanShape),
+			MjPlan("MJ_PLAN_APOAPSIS", "Change Ap", "OperationApoapsis", PlanShape),
+			MjPlan("MJ_PLAN_PERIAPSIS", "Change Pe", "OperationPeriapsis", PlanShape),
+			MjPlan("MJ_PLAN_PE_AP", "Change Pe and Ap", "OperationEllipticize", PlanShape),
+			MjPlan("MJ_PLAN_SEMI_MAJOR", "Change SMA", "OperationSemiMajor", PlanShape),
+			MjPlan("MJ_PLAN_ECCENTRICITY", "Change eccentricity", "OperationEccentricity", PlanShape),
+			MjPlan("MJ_PLAN_RESONANT", "Resonant orbit", "OperationResonantOrbit", PlanShape),
+			MjPlan("MJ_PLAN_INCLINATION", "Change inclination", "OperationInclination", PlanOrientation),
+			MjPlan("MJ_PLAN_LAN", "Change LAN", "OperationLan", PlanOrientation),
+			MjPlan("MJ_PLAN_APSIS_LONGITUDE", "Change apsis longitude", "OperationLongitude", PlanOrientation),
+			MjPlan("MJ_PLAN_HOHMANN", "Hohmann to target", "OperationGeneric", PlanTarget),
+			MjPlan("MJ_PLAN_MATCH_PLANES", "Match planes", "OperationPlane", PlanTarget),
+			MjPlan("MJ_PLAN_MATCH_VELOCITIES", "Match velocities", "OperationKillRelVel", PlanTarget),
+			MjPlan("MJ_PLAN_INTERCEPT", "Intercept at time", "OperationLambert", PlanTarget),
+			MjPlan("MJ_PLAN_FINE_TUNE", "Fine tune approach", "OperationCourseCorrection", PlanTarget),
+			MjPlan("MJ_PLAN_INTERPLANETARY", "Transfer to planet", "OperationInterplanetaryTransfer", PlanTransfer),
+			MjPlan("MJ_PLAN_MOON_RETURN", "Return from moon", "OperationMoonReturn", PlanTransfer),
+
 			// --- NavUtilities --- Like a left click on its toolbar button (HSI
 			// window); no-op if its Flight addon is not awake.
 			new ElkSlot("NAV_HSI_TOGGLE", "NavUtilities: HSI window", FireNavHsiToggle, ElkGroups.NavUtilities, ElkNavBridge.IsInstalled),
@@ -218,6 +246,21 @@ namespace ELK
 		private static Action<Vessel> MjAction(string actionName)
 		{
 			return delegate(Vessel vessel) { ElkMjBridge.FireAction(vessel, actionName); };
+		}
+
+		private const string PlanShape = "Orbit shape";
+		private const string PlanOrientation = "Orbit orientation";
+		private const string PlanTarget = "Target";
+		private const string PlanTransfer = "Transfer";
+
+		/// <summary>A Maneuver Planner slot: one MuMech operation type, fires in map view by default.</summary>
+		private static ElkSlot MjPlan(string id, string displayName, string operationTypeName, string section)
+		{
+			Action<Vessel> fire = delegate(Vessel vessel) { ElkMjBridge.PlanOperation(vessel, operationTypeName); };
+			ElkSlot slot = new ElkSlot(id, displayName, fire, ElkGroups.MechJeb2Planner, ElkMjBridge.IsInstalled);
+			slot.mapDefault = true;
+			slot.section = section;
+			return slot;
 		}
 
 		private static void FireSetNext(Vessel vessel)

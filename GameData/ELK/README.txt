@@ -112,13 +112,20 @@ AtmosphereAutopilot
     Import from AA / Export to AA / Restore AA keys move AA's own hotkeys
     to ELK and back, so nothing fires twice.
 
-MechJeb2 (two tabs)
+MechJeb2 (three tabs)
     SmartASS Off / Kill rotation / Prograde / Retrograde / Normal+- /
     Radial+- / Node / Target+-; Translatron Off / Keep vertical / Keep
     surface / Keep orbital / speed 0 / speed +- step / Kill H/S / PANIC;
     Land somewhere / at KSC / at target / abort; Ascent autopilot;
     Execute or abort node; show/hide menu. Copy from SAS / Copy to SAS
     mirror the 10 SAS keys onto SmartASS or back.
+    MJ Planner tab: one key per Maneuver Planner operation (circularize,
+    change Ap / Pe / both / SMA / eccentricity, resonant orbit,
+    inclination, LAN, apsis longitude, Hohmann, match planes / velocities,
+    intercept, fine tune approach, transfer to planet, return from moon),
+    like its "Create node" button, with the values set in the planner
+    window (kept by MechJeb for the game session only). Always a new node
+    after the last one; MechJeb's error text on screen if it cannot.
 
 NavUtilities
     HSI window on/off.

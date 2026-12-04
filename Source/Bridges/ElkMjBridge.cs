@@ -1,8 +1,10 @@
 // MechJeb2 by reflection only. Layer 1: the [KSPAction] methods of MechJebCore
 // by name; layer 2: modules of the master core (SmartASS, Translatron,
-// Landing, Node) with the same gates as MechJeb's UI. Verified on 2.15.3.0.
+// Landing, Node, Maneuver Planner) with the same gates as MechJeb's UI.
+// Verified on 2.15.3.0.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -67,6 +69,15 @@ namespace ELK
 		private static MethodInfo nodeExecuteOne;          // ExecuteOneNode(object)
 		private static MethodInfo nodeAbort;               // Abort()
 		private static MethodInfo menuShowHide;            // MechJebModuleMenu.ShowHideWindow()
+
+		private static FieldInfo plannerOperations;        // static MechJebModuleManeuverPlanner._operation (Operation[])
+		private static MethodInfo operationMakeNodes;      // Operation.MakeNodes(Orbit, double, MechJebModuleTargetController)
+		private static MethodInfo operationError;          // Operation.GetErrorMessage()
+		private static FieldInfo maneuverDv;               // ManeuverParameters.dV
+		private static FieldInfo maneuverUt;               // ManeuverParameters.UT
+		private static MethodInfo placeManeuverNode;       // static VesselExtensions.PlaceManeuverNode(Vessel, Orbit, Vector3d, double)
+		private static FieldInfo aerobrakeNode;            // MechJebModuleLandingPredictions.aerobrakeNode
+		private static readonly Dictionary<string, object> operations = new Dictionary<string, object>();
 
 		private static readonly Dictionary<string, MethodInfo> actions = new Dictionary<string, MethodInfo>();
 
@@ -178,6 +189,20 @@ namespace ELK
 			nodeAbort = ElkReflection.FindMethod(nodeType, "Abort", pubInst, Type.EmptyTypes, ModLabel);
 			menuShowHide = ElkReflection.FindMethod(menuType, "ShowHideWindow", pubInst, Type.EmptyTypes, ModLabel);
 
+			Type plannerType = ElkReflection.FindType(assembly, Ns + "MechJebModuleManeuverPlanner", ModLabel);
+			Type operationType = ElkReflection.FindType(assembly, Ns + "Operation", ModLabel);
+			Type maneuverType = ElkReflection.FindType(assembly, Ns + "ManeuverParameters", ModLabel);
+			Type predictionsType = ElkReflection.FindType(assembly, Ns + "MechJebModuleLandingPredictions", ModLabel);
+			plannerOperations = ElkReflection.FindField(plannerType, "_operation", BindingFlags.NonPublic | BindingFlags.Static, ModLabel);
+			operationMakeNodes = (targetType == null) ? null
+				: ElkReflection.FindMethod(operationType, "MakeNodes", pubInst, new Type[] { typeof(Orbit), typeof(double), targetType }, ModLabel);
+			operationError = ElkReflection.FindMethod(operationType, "GetErrorMessage", pubInst, Type.EmptyTypes, ModLabel);
+			maneuverDv = ElkReflection.FindField(maneuverType, "dV", pubInst, ModLabel);
+			maneuverUt = ElkReflection.FindField(maneuverType, "UT", pubInst, ModLabel);
+			placeManeuverNode = ElkReflection.FindMethod(vesselExt, "PlaceManeuverNode", pubStatic,
+				new Type[] { typeof(Vessel), typeof(Orbit), typeof(Vector3d), typeof(double) }, ModLabel);
+			aerobrakeNode = ElkReflection.FindField(predictionsType, "aerobrakeNode", pubInst, ModLabel);
+
 			string[] actionNames =
 			{
 				"OnOrbitProgradeAction", "OnOrbitRetrogradeAction", "OnOrbitNormalAction", "OnOrbitAntinormalAction",
@@ -201,6 +226,7 @@ namespace ELK
 				sassMode, sassTarget, sassEngage, sassModeTarget, sassTargetNode, sassTargetPlus, sassTargetMinus,
 				transSetMode, thrustTmode, thrustTransSpdAct, thrustTransKillH, transSpd, editableVal, tmodeOff, tmodeKeepVertical, tmodeKeepSurface, tmodeKeepOrbital,
 				targetNormalExists, targetPositionExists, landingLandAtTarget, landingStop, nodeExecuteOne, nodeAbort, menuShowHide,
+				plannerOperations, operationMakeNodes, operationError, maneuverDv, maneuverUt, placeManeuverNode, aerobrakeNode,
 			};
 			int found = 0;
 			for (int i = 0; i < members.Length; i++)
@@ -723,6 +749,122 @@ namespace ELK
 			if (candidate != null && candidate.primary == KeyCode.V)
 				hits.Add("MechJeb2 'paste custom window' (Ctrl+V)");
 			return hits;
+		}
+
+		// ---- Maneuver Planner: one operation per slot ----
+
+		/// <summary>
+		/// The planner's "Create node" for one fixed operation (MuMech type name), in
+		/// "create new" mode: after the last node (MechJeb's aerobrake prediction node
+		/// excluded) on its next patch, else on the current orbit now. Parameters and
+		/// time reference are the planner window's: MechJeb keeps one static instance
+		/// per operation type, shared by every vessel, never saved (session only).
+		/// MakeNodes catches its own exceptions and leaves the text in GetErrorMessage.
+		/// </summary>
+		public static void PlanOperation(Vessel vessel, string operationTypeName)
+		{
+			Resolve();
+			object master = Master(vessel);
+			if (master == null || operationMakeNodes == null || operationError == null || placeManeuverNode == null
+				|| maneuverDv == null || maneuverUt == null || vessel.patchedConicSolver == null)
+				return;
+			if (VisibleModule(master, "MechJebModuleManeuverPlanner") == null)
+			{
+				Debug.Log("[ELK] " + ModLabel + ": maneuver planner not available (hidden or missing), " + operationTypeName + " ignored");
+				return;
+			}
+			object operation = FindOperation(operationTypeName);
+			object target = CoreField(master, coreTarget);
+			if (operation == null || target == null)
+				return;
+			try
+			{
+				Orbit orbit = vessel.orbit;
+				double ut = Planetarium.GetUniversalTime();
+				ManeuverNode last = LastPlannerNode(vessel, master);
+				if (last != null)
+				{
+					orbit = last.nextPatch;
+					ut = last.UT;
+				}
+
+				IList nodes = operationMakeNodes.Invoke(operation, new object[] { orbit, ut, target }) as IList;
+				if (nodes == null)
+				{
+					string error = operationError.Invoke(operation, null) as string;
+					if (string.IsNullOrEmpty(error))
+						error = "no node created";
+					ScreenMessages.PostScreenMessage("MJ planner: " + error, 4f, ScreenMessageStyle.UPPER_CENTER);
+					Debug.Log("[ELK] " + ModLabel + ": " + operationTypeName + " made no node: " + error);
+					return;
+				}
+				for (int i = 0; i < nodes.Count; i++)
+				{
+					Vector3d dV = (Vector3d)maneuverDv.GetValue(nodes[i]);
+					double nodeUt = (double)maneuverUt.GetValue(nodes[i]);
+					placeManeuverNode.Invoke(null, new object[] { vessel, orbit, dV, nodeUt });
+				}
+				Debug.Log("[ELK] " + ModLabel + ": " + operationTypeName + " placed " + nodes.Count + " node(s)");
+			}
+			catch (Exception e)
+			{
+				WarnInvoke("maneuver planner " + operationTypeName, e);
+			}
+		}
+
+		/// <summary>The planner's shared instance of an operation type, cached by full name; null (one warning) if absent.</summary>
+		private static object FindOperation(string typeName)
+		{
+			string fullName = Ns + typeName;
+			object cached;
+			if (operations.TryGetValue(fullName, out cached))
+				return cached;
+			object found = null;
+			if (plannerOperations != null)
+			{
+				try
+				{
+					IList all = plannerOperations.GetValue(null) as IList;
+					if (all != null)
+					{
+						for (int i = 0; i < all.Count; i++)
+						{
+							if (all[i] != null && all[i].GetType().FullName == fullName)
+							{
+								found = all[i];
+								break;
+							}
+						}
+					}
+				}
+				catch (Exception e)
+				{
+					WarnInvoke("planner operations", e);
+				}
+			}
+			if (found == null)
+				Debug.LogWarning("[ELK] " + ModLabel + ": planner operation " + fullName + " not found, hotkey is a no-op");
+			operations[fullName] = found;
+			return found;
+		}
+
+		/// <summary>Last node of the vessel as the planner window counts them (MechJebModuleManeuverPlanner.GetManeuverNodes): the landing predictor's aerobrake node is not one of them.</summary>
+		private static ManeuverNode LastPlannerNode(Vessel vessel, object master)
+		{
+			List<ManeuverNode> all = vessel.patchedConicSolver.maneuverNodes;
+			object aerobrake = null;
+			if (aerobrakeNode != null && getComputerModuleByName != null)
+			{
+				object predictions = getComputerModuleByName.Invoke(master, new object[] { "MechJebModuleLandingPredictions" });
+				if (predictions != null)
+					aerobrake = aerobrakeNode.GetValue(predictions);
+			}
+			for (int i = all.Count - 1; i >= 0; i--)
+			{
+				if (!ReferenceEquals(all[i], aerobrake))
+					return all[i];
+			}
+			return null;
 		}
 
 		private static void WarnInvoke(string what, Exception e)

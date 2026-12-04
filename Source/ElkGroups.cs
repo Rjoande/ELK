@@ -52,6 +52,7 @@ namespace ELK
 		public const string AtmosphereAutopilot = "AtmosphereAutopilot";
 		public const string MechJeb2 = "MechJeb2";
 		public const string MechJeb2Plus = "MechJeb2Plus";
+		public const string MechJeb2Planner = "MechJeb2Planner";
 		public const string NavUtilities = "NavUtilities";
 		public const string SCANsat = "SCANsat";
 
@@ -70,9 +71,9 @@ namespace ELK
 					new KeyValuePair<string, string>(ElkAaBridge.OptHdgStep, "1"),
 					new KeyValuePair<string, string>(ElkAaBridge.OptSpdStep, "5"),
 				}),
-			// Two tabs, ONE file (ELK_MechJeb2.cfg): the plain tab carries the
-			// options and the conflict scanner, the "+" tab only its slots.
-			// The shared "hotkeys" switch of the file therefore governs both.
+			// Three tabs, ONE file (ELK_MechJeb2.cfg): the plain tab carries the
+			// options and the conflict scanner, the "+" and planner tabs only
+			// their slots. The shared "hotkeys" switch of the file governs all.
 			new ElkGroup(MechJeb2, "MechJeb2", "ELK_MechJeb2.cfg",
 				ElkMjBridge.IsInstalled, ElkMjBridge.DescribeConflicts,
 				new KeyValuePair<string, string>[]
@@ -83,6 +84,7 @@ namespace ELK
 					new KeyValuePair<string, string>(ElkMjBridge.OptNavball, "false"),
 				}),
 			new ElkGroup(MechJeb2Plus, "MechJeb2+", "ELK_MechJeb2.cfg", ElkMjBridge.IsInstalled, null, null),
+			new ElkGroup(MechJeb2Planner, "MJ Planner", "ELK_MechJeb2.cfg", ElkMjBridge.IsInstalled, null, null),
 			new ElkGroup(NavUtilities, "NavUtilities", "ELK_NavUtilities.cfg", ElkNavBridge.IsInstalled, null, null),
 			// SCANsat has no native hotkeys and no ELK options for now.
 			new ElkGroup(SCANsat, "SCANsat", "ELK_SCANsat.cfg", ElkScanBridge.IsInstalled, null, null),

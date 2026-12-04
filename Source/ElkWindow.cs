@@ -105,14 +105,22 @@ namespace ELK
 			DrawSetAllRows();
 			DrawMapAllRows();
 
+			string lastSection = null;
 			for (int i = 0; i < ElkSlots.All.Count; i++)
 			{
 				// A slot gated on an add-on of the tab's mod (APR on the AA
 				// tab) is hidden while that add-on is absent; its binding
 				// stays in the cfg.
-				if (ElkSlots.All[i].group == activeGroupId && ElkSlots.All[i].IsAvailable)
+				ElkSlot slot = ElkSlots.All[i];
+				if (slot.group == activeGroupId && slot.IsAvailable)
 				{
-					DrawSlotRow(ElkSlots.All[i]);
+					if (slot.section != null && slot.section != lastSection)
+					{
+						GUILayout.Space(4);
+						GUILayout.Label("--- " + slot.section + " ---");
+					}
+					lastSection = slot.section;
+					DrawSlotRow(slot);
 				}
 			}
 

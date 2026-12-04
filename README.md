@@ -89,6 +89,20 @@ With `aa_autoengage` (default on) a Cruise mode, hold, sync or FBW toggle key pr
 | `MJ_NODE_EXECUTE_TOGGLE` | Execute the next maneuver node, or abort if running. |
 | `MJ_MENU_TOGGLE` | Show/hide the MechJeb menu. |
 
+**MJ Planner tab** - same file: one key per Maneuver Planner operation, each doing what the planner's "Create node" button does for that operation, without opening the window.
+
+| Section | Slots |
+|---|---|
+| Orbit shape | `MJ_PLAN_CIRCULARIZE`, `MJ_PLAN_APOAPSIS`, `MJ_PLAN_PERIAPSIS`, `MJ_PLAN_PE_AP` (change both Pe and Ap), `MJ_PLAN_SEMI_MAJOR`, `MJ_PLAN_ECCENTRICITY`, `MJ_PLAN_RESONANT` |
+| Orbit orientation | `MJ_PLAN_INCLINATION`, `MJ_PLAN_LAN`, `MJ_PLAN_APSIS_LONGITUDE` (change surface longitude of apsis) |
+| Target | `MJ_PLAN_HOHMANN`, `MJ_PLAN_MATCH_PLANES`, `MJ_PLAN_MATCH_VELOCITIES`, `MJ_PLAN_INTERCEPT` (intercept at chosen time), `MJ_PLAN_FINE_TUNE` (fine tune closest approach) |
+| Transfer | `MJ_PLAN_INTERPLANETARY` (transfer to another planet), `MJ_PLAN_MOON_RETURN` |
+
+- The new values (altitude, inclination...) and the "schedule the burn" choice are the ones set in the planner window. MechJeb keeps them for the whole game session, for every vessel, but does not save them: after restarting KSP they are back to MechJeb's defaults (e.g. circularize at apoapsis).
+- A key always adds a new node, after the last one if there are any, like the planner with "create a new" selected. Some operations make two nodes (a Hohmann transfer with capture).
+- If MechJeb cannot make the node (no target, hyperbolic orbit...), its own error text shows on screen. "Advanced transfer to another planet" has no key: its node only exists after the porkchop search started from the window.
+- These keys fire in map view by default.
+
 MechJeb's own gates apply (no MechJeb aboard, module locked in career, nothing to act on = silent). `mj_autoengage` (default on) lets a speed key switch the Translatron on in Keep vertical; `mj_autoshow` (default off) opens the module's window when a key acts; `mj_navball` (default off) makes a SmartASS key bring back a hidden navball, like `sas_navball`.
 
 **NavUtilities tab** - `ELK_NavUtilities.cfg` (needs [NavInstruments Continued](https://github.com/linuxgurugamer/NavInstruments))
@@ -119,7 +133,7 @@ Name some sets in `ELK.cfg` - `sets = Stock, MechJeb, AA` - then give each hotke
 
 ## Map view
 
-Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus still blocks every hotkey.
+Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes, the SCANsat keys and the MJ Planner keys ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus still blocks every hotkey.
 
 An SAS mode key that selects a mode also brings the navball back when it is hidden - in flight and in map view, where it frees the attitude controls the way the navball's own button does (`sas_navball`, default on, checkbox in the Squad tab). Stock never does this by itself.
 
