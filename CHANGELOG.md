@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `AA_GND_TOGGLE` / `AA_GND_TRACK`: **Approach Autopilot 1.2.0** ground assist on/off and "track here", same as its own hotkeys. The rows appear only with Approach Autopilot 1.2.0 or later. Import from AA / Export to AA / Restore AA keys move these two keys too. Leaving a key set switches the ground assist off.
+
 ## v1.2.0
 
 ### Added

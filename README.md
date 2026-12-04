@@ -64,6 +64,8 @@ The resync options resend the command to *every* action in the group. Gear, ligh
 | `AA_SPEED_CONTROL`, `AA_THRUST_BALANCING` | Speed control / thrust balancing flags (effective while a controller using them is active, AA's own rule). |
 | `AA_SPD_UP/DOWN` | Move the speed setpoint by `aa_spd_step` in the unit chosen in AA's window (m/s, kts, IAS, kIAS; Mach by step x 0.01). Like the bug keys, they never switch anything on: the speed can be preset with speed control off. AA has no native key for this. |
 | `AA_APR_TOGGLE` | **Approach Autopilot** (or AtmosphereApproach, its former name) only: APR arm/disarm, same as its own hotkey: it only flips the arm state, without selecting the controller or touching the master switch. The row appears only with either installed; with both, the key goes to AtmosphereApproach, since Approach Autopilot disables itself until the old folder is deleted. |
+| `AA_GND_TOGGLE` | **Approach Autopilot 1.2.0** or later only: ground assist on/off, same as its own hotkey and its Ground assist window. |
+| `AA_GND_TRACK` | **Approach Autopilot 1.2.0** or later only: GND "track here", same as its own hotkey: engages the ground assist now, on the runway under the wheels or on a line through the current position. Approach Autopilot refuses it, with its own message, while the assist or the AA master is off, APR is flying or the vessel is not on its wheels. |
 
 With `aa_autoengage` (default on) a Cruise mode, hold, sync or FBW toggle key pressed while that controller is off switches AA on with it first, so one press does what its name says; off, those keys only act while their controller is already flying, like AA's own hotkeys. `aa_autoshow` (default off) opens the AA window whenever a key switches something on.
 

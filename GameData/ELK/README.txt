@@ -107,7 +107,8 @@ AtmosphereAutopilot
     Rocket mode / Coordinated turn; speed control and speed setpoint
     up/down (step in the unit shown in AA, Mach x 0.01); thrust balancing.
     With Approach Autopilot (or AtmosphereApproach) installed: APR
-    arm/disarm; with both, the key goes to AtmosphereApproach.
+    arm/disarm; with both, the key goes to AtmosphereApproach. With
+    Approach Autopilot 1.2.0 or later: GND assist on/off, GND track here.
     Import from AA / Export to AA / Restore AA keys move AA's own hotkeys
     to ELK and back, so nothing fires twice.
 

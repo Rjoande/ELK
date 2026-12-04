@@ -41,6 +41,8 @@ namespace ELK
 			{ "AA_SPEED_CONTROL", "spd_control_toggle_key" },
 			{ "AA_THRUST_BALANCING", "balancing_toggle_key" },
 			{ "AA_APR_TOGGLE", "apr_arm_key" },   // AtmosphereApproach / ApproachAutopilot
+			{ "AA_GND_TOGGLE", "gnd_assist_key" },   // ApproachAutopilot 1.2.0+
+			{ "AA_GND_TRACK", "gnd_track_key" },
 		};
 
 		// Declaring class -> Global_settings.txt node, used only when the file

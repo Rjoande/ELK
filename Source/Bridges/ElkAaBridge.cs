@@ -85,6 +85,10 @@ namespace ELK
 		private static string aprDllName;
 		private static Type aprType;
 		private static PropertyInfo aprArmed;            // ApproachController.Armed
+		private static bool gndChecked;
+		private static bool gndInstalled;
+		private static PropertyInfo aprGroundAssist;     // ApproachController.GroundAssist (ApproachAutopilot >= 1.2.0)
+		private static MethodInfo aprGroundTrackHere;    // ApproachController.GroundTrackHere()
 
 		private static bool warnedNoModules;
 		private static bool warnedNoController;
@@ -146,6 +150,32 @@ namespace ELK
 				aprInstalled = aprAssembly != null;
 			}
 			return aprInstalled;
+		}
+
+		/// <summary>True if the loaded approach add-on has the ground assist (ApproachAutopilot 1.2.0
+		/// and later): shows the GND rows in the AA tab and gates their slots. Checked on the type
+		/// alone, so an older add-on hides the rows instead of logging missing members.</summary>
+		public static bool IsGroundAssistInstalled()
+		{
+			if (!gndChecked)
+			{
+				gndChecked = true;
+				if (IsApproachInstalled())
+				{
+					try
+					{
+						Type t = aprAssembly.GetType(aprDllName + AprControllerTypeSuffix, false);
+						gndInstalled = t != null
+							&& t.GetProperty("GroundAssist", BindingFlags.Public | BindingFlags.Instance) != null
+							&& t.GetMethod("GroundTrackHere", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null) != null;
+					}
+					catch (Exception e)
+					{
+						Debug.LogWarning("[ELK] " + aprDllName + ": ground assist probe failed: " + e.Message);
+					}
+				}
+			}
+			return gndInstalled;
 		}
 
 		// ---- options (read live from the AA cfg through ElkConfig) ----
@@ -272,7 +302,17 @@ namespace ELK
 				aprType = ElkReflection.FindType(aprAssembly, aprDllName + AprControllerTypeSuffix, aprDllName);
 				aprArmed = ElkReflection.FindProperty(aprType, "Armed", pubInst, aprDllName);
 				int aprFound = (aprType != null ? 1 : 0) + (aprArmed != null ? 1 : 0);
-				Debug.Log("[ELK] " + aprDllName + " bridge: " + aprFound + "/2 members resolved, APR hotkey " + (aprArmed != null ? "active" : "disabled"));
+				int aprTotal = 2;
+				string gnd = "absent (add-on older than 1.2.0)";
+				if (IsGroundAssistInstalled())
+				{
+					aprGroundAssist = ElkReflection.FindProperty(aprType, "GroundAssist", pubInst, aprDllName);
+					aprGroundTrackHere = ElkReflection.FindMethod(aprType, "GroundTrackHere", pubInst, Type.EmptyTypes, aprDllName);
+					aprFound += (aprGroundAssist != null ? 1 : 0) + (aprGroundTrackHere != null ? 1 : 0);
+					aprTotal += 2;
+					gnd = (aprGroundAssist != null && aprGroundTrackHere != null) ? "active" : "partly disabled";
+				}
+				Debug.Log("[ELK] " + aprDllName + " bridge: " + aprFound + "/" + aprTotal + " members resolved, APR hotkey " + (aprArmed != null ? "active" : "disabled") + ", GND hotkeys " + gnd);
 			}
 		}
 
@@ -502,6 +542,69 @@ namespace ELK
 			catch (Exception e)
 			{
 				WarnInvoke("Armed", e);
+			}
+		}
+
+		/// <summary>GND assist on/off like ApproachAutopilot's own hotkey: flips GroundAssist (the
+		/// per-vessel switch of its Ground assist window, which posts its own message) on the
+		/// vessel's existing Approach controller. No-op while the controller does not exist yet.</summary>
+		public static void GroundAssistToggle(Vessel vessel)
+		{
+			Resolve();
+			if (!ready || aprType == null || aprGroundAssist == null)
+				return;
+			object apr = Existing(vessel, aprType, "Approach controller");
+			if (apr == null)
+				return;
+			try
+			{
+				bool on = (bool)aprGroundAssist.GetValue(apr, null);
+				aprGroundAssist.SetValue(apr, !on, null);
+			}
+			catch (Exception e)
+			{
+				WarnInvoke("GroundAssist", e);
+			}
+		}
+
+		/// <summary>sets_disengage for GND assist: switch it off if on (its setter releases a run in progress).</summary>
+		public static void GroundAssistOff(Vessel vessel)
+		{
+			Resolve();
+			if (!ready || aprType == null || aprGroundAssist == null)
+				return;
+			object apr = Module(vessel, aprType);
+			if (apr == null)
+				return;
+			try
+			{
+				if ((bool)aprGroundAssist.GetValue(apr, null))
+					aprGroundAssist.SetValue(apr, false, null);
+			}
+			catch (Exception e)
+			{
+				WarnInvoke("GroundAssist", e);
+			}
+		}
+
+		/// <summary>GND track here like ApproachAutopilot's own hotkey: GroundTrackHere() on the
+		/// vessel's existing Approach controller. The add-on itself refuses (with a message) when
+		/// the assist is off, the master is off, APR is flying or the vessel is not on its wheels.</summary>
+		public static void GroundTrackHere(Vessel vessel)
+		{
+			Resolve();
+			if (!ready || aprType == null || aprGroundTrackHere == null)
+				return;
+			object apr = Existing(vessel, aprType, "Approach controller");
+			if (apr == null)
+				return;
+			try
+			{
+				aprGroundTrackHere.Invoke(apr, null);
+			}
+			catch (Exception e)
+			{
+				WarnInvoke("GroundTrackHere", e);
 			}
 		}
 

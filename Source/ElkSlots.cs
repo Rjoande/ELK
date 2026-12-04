@@ -140,6 +140,13 @@ namespace ELK
 			// loaded. Flips Armed only, like AAPR's own hotkey (no controller
 			// selection); arming without a tuned runway is refused by AAPR.
 			new ElkSlot("AA_APR_TOGGLE", "APR: Arm/disarm", ElkAaBridge.ApproachArmToggle, ElkGroups.AtmosphereAutopilot, ElkAaBridge.IsApproachInstalled, ElkAaBridge.ApproachDisarm),
+			// Ground assist of ApproachAutopilot 1.2.0+ (rows hidden with an
+			// older add-on), same calls as its own hotkeys. No-op until the
+			// Approach controller exists. Track here is refused, with the
+			// add-on's own message, while the assist or the AA master is off,
+			// APR is flying or the vessel is not on its wheels.
+			new ElkSlot("AA_GND_TOGGLE", "GND: Assist on/off", ElkAaBridge.GroundAssistToggle, ElkGroups.AtmosphereAutopilot, ElkAaBridge.IsGroundAssistInstalled, ElkAaBridge.GroundAssistOff),
+			new ElkSlot("AA_GND_TRACK", "GND: Track here", ElkAaBridge.GroundTrackHere, ElkGroups.AtmosphereAutopilot, ElkAaBridge.IsGroundAssistInstalled),
 
 			// --- MechJeb2, tab 1: MechJeb's own action-group actions, by name ---
 			// No-op without MechJeb aboard or while the module is Hidden.
