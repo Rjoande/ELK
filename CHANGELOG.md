@@ -3,9 +3,17 @@
 ## [Unreleased]
 
 ### Added
-- `AA_GND_TOGGLE` / `AA_GND_TRACK`: **Approach Autopilot 1.2.0** ground assist on/off and "track here", same as its own hotkeys. The rows appear only with Approach Autopilot 1.2.0 or later. Import from AA / Export to AA / Restore AA keys move these two keys too. Leaving a key set switches the ground assist off.
-- **MJ Planner tab** (third MechJeb2 tab, same `ELK_MechJeb2.cfg`): 17 `MJ_PLAN_*` keys, one per MechJeb Maneuver Planner operation (circularize, change Ap / Pe / both / SMA / eccentricity, resonant orbit, inclination, LAN, apsis longitude, Hohmann, match planes, match velocities, intercept, fine tune approach, transfer to another planet, return from a moon). Each does what the planner's "Create node" button does for that operation, without opening the window, with the values and burn timing set in the planner window. MechJeb keeps those for the game session only. A key always adds a new node after the last one; if MechJeb cannot make it (no target, hyperbolic orbit...), its error text shows on screen. They fire in map view by default and are not touched by a key-set change. "Advanced transfer to another planet" has no key.
-- Window: rows can be grouped under section headings (used by the MJ Planner tab).
+- Maneuver tab: keys for the stock maneuver node editor in map view, from adding a node to editing it and warping to it.
+- MJ Planner tab: one key per MechJeb2 Maneuver Planner operation, which creates its node without opening the planner window.
+- AtmosphereAutopilot tab: ground assist on/off and "track here" keys for Approach Autopilot 1.2.0 or later.
+- ELK tab: option to keep key presses out of `KSP.log`; warnings are always written.
+
+### Changed
+- MechJeb2 tabs: each of the three tabs has its own hotkeys checkbox.
+- The window keeps the same height on every tab.
+
+### Fixed
+- A missing `ELK.cfg` is recreated instead of a warning at every scene change.
 
 ## v1.2.0
 
