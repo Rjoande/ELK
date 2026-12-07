@@ -114,7 +114,7 @@ namespace ELK
 			Assembly apr = ElkAaBridge.ApproachAssembly;
 			if (apr != null)
 				Scan(apr, hotkeyAttr, nameField, serialAttr, dataNameField);
-			Debug.Log("[ELK] " + ModLabel + ": " + hotkeys.Count + " native hotkeys found" + (apr != null ? " (" + ElkAaBridge.ApproachName + " included)" : ""));
+			ElkLog.Info("[ELK] " + ModLabel + ": " + hotkeys.Count + " native hotkeys found" + (apr != null ? " (" + ElkAaBridge.ApproachName + " included)" : ""));
 		}
 
 		private static void Scan(Assembly assembly, Type hotkeyAttr, FieldInfo nameField, Type serialAttr, FieldInfo dataNameField)
@@ -327,7 +327,7 @@ namespace ELK
 			try
 			{
 				root.Save(BackupPath);
-				Debug.Log("[ELK] " + ModLabel + ": native keys " + (existed ? added + " key(s) added to backup " : "backed up to ") + BackupPath);
+				ElkLog.Info("[ELK] " + ModLabel + ": native keys " + (existed ? added + " key(s) added to backup " : "backed up to ") + BackupPath);
 				return true;
 			}
 			catch (Exception e)
