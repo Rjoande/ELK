@@ -101,7 +101,7 @@ namespace ELK
 					sb.Append("Joystick").Append(devices[i].index).Append('=').Append(devices[i].label)
 						.Append(" (").Append(devices[i].name).Append(": ").Append(Status(devices[i])).Append(')');
 				}
-				Debug.Log("[ELK] joysticks known by name: " + sb);
+				ElkLog.Info("[ELK] joysticks known by name: " + sb);
 			}
 		}
 
@@ -217,7 +217,7 @@ namespace ELK
 				return;
 			devices.Remove(d);
 			ElkConfig.SaveDevices();
-			Debug.Log("[ELK] joystick " + index + " (" + d.name + ") forgotten, Joystick" + index + " binds are literal again");
+			ElkLog.Info("[ELK] joystick " + index + " (" + d.name + ") forgotten, Joystick" + index + " binds are literal again");
 		}
 
 		// ---- current devices ---------------------------------------------
@@ -328,7 +328,7 @@ namespace ELK
 				d.label = DefaultLabel(name, index);
 				devices.Add(d);
 				ElkConfig.SaveDevices();
-				Debug.Log("[ELK] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), now at " + k);
+				ElkLog.Info("[ELK] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), now at " + k);
 			}
 			return Code(d.index, ButtonOf(physical));
 		}

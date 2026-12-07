@@ -102,7 +102,7 @@ namespace ELK
 					closeMethods[w].Invoke(window, null);
 				else
 					openMethods[w].Invoke(window, openArgs[w]);
-				Debug.Log("[ELK] " + ModLabel + ": " + WindowLabels[w] + (visible ? " closed" : " opened"));
+				ElkLog.Info("[ELK] " + ModLabel + ": " + WindowLabels[w] + (visible ? " closed" : " opened"));
 			}
 			catch (Exception e)
 			{
@@ -153,7 +153,7 @@ namespace ELK
 				if (members == 4)
 					ready++;
 			}
-			Debug.Log("[ELK] " + ModLabel + " bridge: " + found + "/" + (TypeNames.Length * 4)
+			ElkLog.Info("[ELK] " + ModLabel + " bridge: " + found + "/" + (TypeNames.Length * 4)
 				+ " members resolved, " + ready + "/" + TypeNames.Length + " window hotkeys active");
 		}
 

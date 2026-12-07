@@ -112,7 +112,7 @@ namespace ELK
 			int found = (appReferenceField != null ? 1 : 0) + (hsiStateField != null ? 1 : 0)
 				+ (displayHsiMethod != null ? 1 : 0) + (toolbarControlField != null ? 1 : 0)
 				+ (setTrueMethod != null ? 1 : 0) + (setFalseMethod != null ? 1 : 0);
-			Debug.Log("[ELK] " + ModLabel + " bridge: " + found + "/6 members resolved, hotkey " + (ready ? "active" : "disabled"));
+			ElkLog.Info("[ELK] " + ModLabel + " bridge: " + found + "/6 members resolved, hotkey " + (ready ? "active" : "disabled"));
 		}
 
 		private static void SyncToolbarIcon()

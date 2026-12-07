@@ -295,7 +295,7 @@ namespace ELK
 				if (members[i] != null)
 					found++;
 			}
-			Debug.Log("[ELK] " + ModLabel + " bridge: " + found + "/" + members.Length + " members resolved, core " + (ready ? "active" : "disabled"));
+			ElkLog.Info("[ELK] " + ModLabel + " bridge: " + found + "/" + members.Length + " members resolved, core " + (ready ? "active" : "disabled"));
 
 			if (IsApproachInstalled())
 			{
@@ -312,7 +312,7 @@ namespace ELK
 					aprTotal += 2;
 					gnd = (aprGroundAssist != null && aprGroundTrackHere != null) ? "active" : "partly disabled";
 				}
-				Debug.Log("[ELK] " + aprDllName + " bridge: " + aprFound + "/" + aprTotal + " members resolved, APR hotkey " + (aprArmed != null ? "active" : "disabled") + ", GND hotkeys " + gnd);
+				ElkLog.Info("[ELK] " + aprDllName + " bridge: " + aprFound + "/" + aprTotal + " members resolved, APR hotkey " + (aprArmed != null ? "active" : "disabled") + ", GND hotkeys " + gnd);
 			}
 		}
 
@@ -493,7 +493,7 @@ namespace ELK
 			if (module == null && !warnedNoController && Module(vessel, topType) != null)
 			{
 				warnedNoController = true;
-				Debug.Log("[ELK] " + ModLabel + ": " + what + " not created yet (master never switched on for this vessel), hotkey ignored");
+				ElkLog.Info("[ELK] " + ModLabel + ": " + what + " not created yet (master never switched on for this vessel), hotkey ignored");
 			}
 			return module;
 		}
@@ -545,21 +545,53 @@ namespace ELK
 			}
 		}
 
+		/// <summary>GND keys with aa_autoengage: the assist only works with the AA master on, so
+		/// switch the master on as AA's own master button does (Active = true keeps the
+		/// selected controller and builds the vessel's controllers the first time). No-op when
+		/// the master is already on or the option is off.</summary>
+		private static void MasterOnForGround(Vessel vessel)
+		{
+			if (!AutoEngage)
+				return;
+			object top = Module(vessel, topType);
+			if (top == null || IsActive(top))
+				return;
+			try
+			{
+				activeProp.SetValue(top, true, null);
+			}
+			catch (Exception e)
+			{
+				WarnInvoke("Active set", e);
+				return;
+			}
+			RefreshMainMenu();
+			if (AutoShow)
+				Show(top);
+		}
+
 		/// <summary>GND assist on/off like ApproachAutopilot's own hotkey: flips GroundAssist (the
 		/// per-vessel switch of its Ground assist window, which posts its own message) on the
-		/// vessel's existing Approach controller. No-op while the controller does not exist yet.</summary>
+		/// vessel's Approach controller. Switching it on also switches the AA master on
+		/// (MasterOnForGround), which creates the controller if the master was never on;
+		/// otherwise no-op while the controller does not exist yet.</summary>
 		public static void GroundAssistToggle(Vessel vessel)
 		{
 			Resolve();
 			if (!ready || aprType == null || aprGroundAssist == null)
 				return;
-			object apr = Existing(vessel, aprType, "Approach controller");
-			if (apr == null)
-				return;
 			try
 			{
-				bool on = (bool)aprGroundAssist.GetValue(apr, null);
-				aprGroundAssist.SetValue(apr, !on, null);
+				object apr = Module(vessel, aprType);
+				bool wantOn = apr == null || !(bool)aprGroundAssist.GetValue(apr, null);
+				if (wantOn)
+					MasterOnForGround(vessel);
+				apr = Existing(vessel, aprType, "Approach controller");
+				if (apr == null)
+					return;
+				// The setter ignores an unchanged value: a press meant as "on" never
+				// switches off an assist the freshly built controller already had on.
+				aprGroundAssist.SetValue(apr, wantOn, null);
 			}
 			catch (Exception e)
 			{
@@ -589,12 +621,14 @@ namespace ELK
 
 		/// <summary>GND track here like ApproachAutopilot's own hotkey: GroundTrackHere() on the
 		/// vessel's existing Approach controller. The add-on itself refuses (with a message) when
-		/// the assist is off, the master is off, APR is flying or the vessel is not on its wheels.</summary>
+		/// the assist is off, the master is off, APR is flying or the vessel is not on its wheels.
+		/// Switches the AA master on first (MasterOnForGround).</summary>
 		public static void GroundTrackHere(Vessel vessel)
 		{
 			Resolve();
 			if (!ready || aprType == null || aprGroundTrackHere == null)
 				return;
+			MasterOnForGround(vessel);
 			object apr = Existing(vessel, aprType, "Approach controller");
 			if (apr == null)
 				return;

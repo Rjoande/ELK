@@ -15,6 +15,13 @@ namespace ELK
 
 		private readonly Dictionary<string, float> lastFire = new Dictionary<string, float>();
 
+		// Repeat while held (slots with `repeat`): first repeat after the
+		// delay, then one per interval while primary and modifiers stay down.
+		private const float HoldDelaySeconds = 0.4f;
+		private const float HoldIntervalSeconds = 0.1f;
+		private readonly Dictionary<string, float> nextRepeat = new Dictionary<string, float>();
+		private readonly HashSet<string> repeating = new HashSet<string>();
+
 		public void Awake()
 		{
 			ElkConfig.Load();
@@ -78,7 +85,12 @@ namespace ELK
 				ElkBind bind;
 				if (!ElkConfig.Binds.TryGetValue(slot.id, out bind) || bind.IsNone)
 					continue;
-				if (bind.Matches())
+				if (!bind.Matches())
+				{
+					if (slot.repeat)
+						RepeatIfHeld(slot, bind, vessel, inMap);
+					continue;
+				}
 				{
 					// Group switched off in its cfg (hotkeys = false), or
 					// third-party slot whose mod is not installed: the bind
@@ -94,7 +106,7 @@ namespace ELK
 					// their cfg node) fire; set switching always does.
 					if (inMap && slot.group != ElkGroups.Global && !ElkConfig.GetSlotMap(slot.id))
 					{
-						Debug.Log("[ELK] " + slot.id + ": not fired in map view (map = false)");
+						ElkLog.Info("[ELK] " + slot.id + ": not fired in map view (map = false)");
 						continue;
 					}
 
@@ -104,14 +116,43 @@ namespace ELK
 					float last;
 					if (lastFire.TryGetValue(slot.id, out last) && now - last < RepeatGuardSeconds)
 					{
-						Debug.Log("[ELK] " + slot.id + ": repeat " + ((now - last) * 1000f).ToString("F0") + " ms after the last press ignored (frame " + Time.frameCount + ")");
+						ElkLog.Info("[ELK] " + slot.id + ": repeat " + ((now - last) * 1000f).ToString("F0") + " ms after the last press ignored (frame " + Time.frameCount + ")");
 						continue;
 					}
 					lastFire[slot.id] = now;
-					Debug.Log("[ELK] " + slot.id + " fired (" + bind.Describe() + ", frame " + Time.frameCount + ")");
+					ElkLog.Info("[ELK] " + slot.id + " fired (" + bind.Describe() + ", frame " + Time.frameCount + ")");
 					slot.fire(vessel);
+					if (slot.repeat)
+					{
+						nextRepeat[slot.id] = now + HoldDelaySeconds;
+						repeating.Remove(slot.id);
+					}
 				}
 			}
+		}
+
+		/// <summary>A pressed `repeat` slot fires again while its keys stay held. The gates
+		/// passed at the press; only the map flag is checked again (map toggled mid-hold).
+		/// Logged once per hold, not per repeat.</summary>
+		private void RepeatIfHeld(ElkSlot slot, ElkBind bind, Vessel vessel, bool inMap)
+		{
+			float next;
+			if (!nextRepeat.TryGetValue(slot.id, out next))
+				return;
+			if (!bind.Held() || (inMap && !ElkConfig.GetSlotMap(slot.id)))
+			{
+				nextRepeat.Remove(slot.id);
+				repeating.Remove(slot.id);
+				return;
+			}
+			float now = Time.unscaledTime;
+			if (now < next)
+				return;
+			if (repeating.Add(slot.id))
+				ElkLog.Info("[ELK] " + slot.id + ": held, repeating every " + (HoldIntervalSeconds * 1000f).ToString("F0") + " ms");
+			nextRepeat[slot.id] = now + HoldIntervalSeconds;
+			lastFire[slot.id] = now;
+			slot.fire(vessel);
 		}
 	}
 }

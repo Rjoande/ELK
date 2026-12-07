@@ -234,7 +234,7 @@ namespace ELK
 				if (members[i] != null)
 					found++;
 			}
-			Debug.Log("[ELK] " + ModLabel + " bridge: " + actionsFound + "/" + actionNames.Length + " actions, "
+			ElkLog.Info("[ELK] " + ModLabel + " bridge: " + actionsFound + "/" + actionNames.Length + " actions, "
 				+ found + "/" + members.Length + " members resolved, core " + (ready ? "active" : "disabled"));
 		}
 
@@ -770,7 +770,7 @@ namespace ELK
 				return;
 			if (VisibleModule(master, "MechJebModuleManeuverPlanner") == null)
 			{
-				Debug.Log("[ELK] " + ModLabel + ": maneuver planner not available (hidden or missing), " + operationTypeName + " ignored");
+				ElkLog.Info("[ELK] " + ModLabel + ": maneuver planner not available (hidden or missing), " + operationTypeName + " ignored");
 				return;
 			}
 			object operation = FindOperation(operationTypeName);
@@ -795,7 +795,7 @@ namespace ELK
 					if (string.IsNullOrEmpty(error))
 						error = "no node created";
 					ScreenMessages.PostScreenMessage("MJ planner: " + error, 4f, ScreenMessageStyle.UPPER_CENTER);
-					Debug.Log("[ELK] " + ModLabel + ": " + operationTypeName + " made no node: " + error);
+					ElkLog.Info("[ELK] " + ModLabel + ": " + operationTypeName + " made no node: " + error);
 					return;
 				}
 				for (int i = 0; i < nodes.Count; i++)
@@ -804,7 +804,7 @@ namespace ELK
 					double nodeUt = (double)maneuverUt.GetValue(nodes[i]);
 					placeManeuverNode.Invoke(null, new object[] { vessel, orbit, dV, nodeUt });
 				}
-				Debug.Log("[ELK] " + ModLabel + ": " + operationTypeName + " placed " + nodes.Count + " node(s)");
+				ElkLog.Info("[ELK] " + ModLabel + ": " + operationTypeName + " placed " + nodes.Count + " node(s)");
 			}
 			catch (Exception e)
 			{

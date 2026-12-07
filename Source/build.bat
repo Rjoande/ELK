@@ -30,6 +30,8 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  "%~dp0ElkConflicts.cs" ^
  "%~dp0ElkConfig.cs" ^
  "%~dp0ElkSlots.cs" ^
+ "%~dp0ElkNodes.cs" ^
+ "%~dp0ElkLog.cs" ^
  "%~dp0ElkGroups.cs" ^
  "%~dp0ElkSets.cs" ^
  "%~dp0ElkVesselModule.cs" ^

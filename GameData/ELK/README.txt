@@ -31,6 +31,7 @@ up with:
     GameData/ELK/Plugins/ELK.dll
     GameData/ELK/PluginData/ELK.cfg
     GameData/ELK/PluginData/ELK_Squad.cfg
+    GameData/ELK/PluginData/ELK_Maneuver.cfg
     GameData/ELK/Textures/
 
 The optional toolbar additionally needs ToolbarControl and
@@ -98,6 +99,18 @@ Squad (stock)
     An SAS key switches SAS on first if needed (sas_autoengage) and brings
     back a hidden navball (sas_navball).
 
+Maneuver (stock maneuver node editor, map view only)
+    Each key presses the editor's own button: add a node (node_add_at:
+    next_apsis, apoapsis, periapsis, or time = node_add_seconds ahead,
+    default 60; after the last node if there are some; no apsis ahead =
+    that time ahead; never later than 10 s before an SOI change,
+    atmosphere entry or impact), delete, next / previous node, warp to node; one step
+    of prograde, retrograde, normal, anti-normal, radial in / out; time
+    + / -; orbit next / previous; precision step larger / smaller (the
+    step of the burn and time keys). Burn and time keys repeat while held.
+    Burn, time and orbit keys act on the node open in the editor: with
+    none open, a message and nothing else.
+
 AtmosphereAutopilot
     Master switch, show/hide window, select Cruise Flight / Standard FBW,
     FD key; Cruise Flight Level / Heading / Waypoint, V/S and ALT hold,
@@ -158,6 +171,8 @@ Space Center, so no game restart is needed after an edit.
     ELK.cfg                       global options, SET_NEXT / SET_PREV,
                                   known joysticks (DEVICES, written by ELK)
     ELK_Squad.cfg                 stock hotkeys, sas_autoengage, sas_navball
+    ELK_Maneuver.cfg              maneuver node keys, node_add_at,
+                                  node_add_seconds
     ELK_AtmosphereAutopilot.cfg   created when AA is detected
     ELK_MechJeb2.cfg              created when MechJeb2 is detected
     ELK_NavUtilities.cfg          created when NavUtilities is detected
@@ -177,11 +192,15 @@ ELK.cfg options:
   enabled = false        disables every hotkey.
   toolbar = false        hides the Space Center button/window entirely, so
                          ToolbarControl/ClickThroughBlocker are not needed.
+  log = false            no key-press / result lines in KSP.log; warnings,
+                         errors and one summary line per scene stay.
   sets, active_set, sets_per_vessel, sets_disengage   see KEY SETS above
                          and the comments in the file.
 
 Per-tab options (each has a checkbox or a field in its tab):
-  hotkeys = false        switches off every hotkey of that file, keys kept.
+  hotkeys = false        switches off every hotkey of that tab, keys kept.
+                         ELK_MechJeb2.cfg holds three tabs: hotkeys,
+                         hotkeys_MechJeb2Plus, hotkeys_MechJeb2Planner.
   sas_autoengage = true  an SAS mode key pressed while SAS is OFF switches
                          SAS on and selects that mode in one press; false:
                          SAS keys only change mode while SAS is already on.
@@ -191,6 +210,7 @@ Per-tab options (each has a checkbox or a field in its tab):
   sas_navball = true     an SAS mode key brings back a hidden navball.
   aa_autoengage = true   a Cruise/FBW key switches AA on with that
                          controller first; false: only acts while it flies.
+                         The GND keys switch the AA master on.
   aa_autoshow = false    open the AA window when a key switches it on.
   aa_vs_step = 1, aa_alt_step = 50, aa_hdg_step = 1   bug encoder steps.
   aa_spd_step = 5   speed setpoint step, unit shown in AA (Mach: x 0.01).

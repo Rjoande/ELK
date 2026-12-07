@@ -29,6 +29,9 @@ namespace ELK
 		/// <summary>Heading drawn above the slot's row when it differs from the previous visible row's; null = none.</summary>
 		public string section;
 
+		/// <summary>Fires again while its key stays held (ElkAddon: after a delay, at a fixed interval).</summary>
+		public bool repeat;
+
 		public ElkSlot(string id, string displayName, Action<Vessel> fire)
 			: this(id, displayName, fire, ElkGroups.Squad, null, null)
 		{
@@ -100,6 +103,28 @@ namespace ELK
 			new ElkSlot("SAS_TARGET", "SAS: Target", SasSlot(VesselAutopilot.AutopilotMode.Target), FireSasOff) { mapDefault = true },
 			new ElkSlot("SAS_ANTITARGET", "SAS: Anti-target", SasSlot(VesselAutopilot.AutopilotMode.AntiTarget), FireSasOff) { mapDefault = true },
 			new ElkSlot("SAS_MANEUVER", "SAS: Maneuver node", SasSlot(VesselAutopilot.AutopilotMode.Maneuver), FireSasOff) { mapDefault = true },
+
+			// --- Maneuver (ELK_Maneuver.cfg): stock maneuver node editor, map view only ---
+			// Each presses the editor's own button (ElkNodes). Burn, time and
+			// orbit keys act on the node open in the editor and never open
+			// one: with none open, a message and nothing else. No `off`.
+			NodeSlot("NODE_ADD", "Node: add at apsis", ElkNodes.Add, NodeSection),
+			NodeSlot("NODE_DELETE", "Node: delete", ElkNodes.Delete, NodeSection),
+			NodeSlot("NODE_NEXT", "Node: next", ElkNodes.Next, NodeSection),
+			NodeSlot("NODE_PREV", "Node: previous", ElkNodes.Prev, NodeSection),
+			NodeSlot("NODE_WARP", "Node: warp to", ElkNodes.Warp, NodeSection),  // stock: first node selected only
+			NodeHandle("NODE_PROGRADE", "Prograde +", ElkNodes.Prograde, BurnSection, true),
+			NodeHandle("NODE_RETROGRADE", "Retrograde +", ElkNodes.Retrograde, BurnSection, true),
+			NodeHandle("NODE_NORMAL", "Normal +", ElkNodes.Normal, BurnSection, true),
+			NodeHandle("NODE_ANTINORMAL", "Anti-normal +", ElkNodes.AntiNormal, BurnSection, true),
+			NodeHandle("NODE_RADIAL_IN", "Radial in +", ElkNodes.RadialIn, BurnSection, true),
+			NodeHandle("NODE_RADIAL_OUT", "Radial out +", ElkNodes.RadialOut, BurnSection, true),
+			NodeHandle("NODE_TIME_UP", "Time +", ElkNodes.TimeUp, TimeSection, true),
+			NodeHandle("NODE_TIME_DOWN", "Time -", ElkNodes.TimeDown, TimeSection, true),
+			NodeHandle("NODE_ORBIT_NEXT", "Orbit: next", ElkNodes.OrbitNext, TimeSection, false),
+			NodeHandle("NODE_ORBIT_PREV", "Orbit: previous", ElkNodes.OrbitPrev, TimeSection, false),
+			NodeSlot("NODE_STEP_UP", "Step: larger", ElkNodes.StepSlider("NODE_STEP_UP", 1), StepSection),
+			NodeSlot("NODE_STEP_DOWN", "Step: smaller", ElkNodes.StepSlider("NODE_STEP_DOWN", -1), StepSection),
 
 			// --- AtmosphereAutopilot --- All through ElkAaBridge; no-op when AA is
 			// absent or has no module map yet. aa_autoengage applies to Cruise and FBW
@@ -248,6 +273,28 @@ namespace ELK
 			return delegate(Vessel vessel) { ElkMjBridge.FireAction(vessel, actionName); };
 		}
 
+		private const string NodeSection = "Node";
+		private const string BurnSection = "Burn";
+		private const string TimeSection = "Time and orbit";
+		private const string StepSection = "Precision step";
+
+		/// <summary>A Maneuver tab slot: fires in map view by default (the editor works there only).</summary>
+		private static ElkSlot NodeSlot(string id, string displayName, Action<Vessel> fire, string section)
+		{
+			ElkSlot slot = new ElkSlot(id, displayName, fire, ElkGroups.Maneuver, null);
+			slot.mapDefault = true;
+			slot.section = section;
+			return slot;
+		}
+
+		/// <summary>A button of the editor's vector handles tab, optionally repeating while held.</summary>
+		private static ElkSlot NodeHandle(string id, string displayName, string buttonField, string section, bool repeat)
+		{
+			ElkSlot slot = NodeSlot(id, displayName, ElkNodes.HandleButton(id, buttonField), section);
+			slot.repeat = repeat;
+			return slot;
+		}
+
 		private const string PlanShape = "Orbit shape";
 		private const string PlanOrientation = "Orbit orientation";
 		private const string PlanTarget = "Target";
@@ -361,7 +408,7 @@ namespace ELK
 			{
 				actions[i].Invoke(param);
 			}
-			Debug.Log("[ELK] " + group + " resync: " + param.type + " resent to " + actions.Count + " actions");
+			ElkLog.Info("[ELK] " + group + " resync: " + param.type + " resent to " + actions.Count + " actions");
 		}
 
 		private static void FireNavHsiToggle(Vessel vessel)

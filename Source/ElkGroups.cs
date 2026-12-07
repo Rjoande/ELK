@@ -33,7 +33,7 @@ namespace ELK
 			this.defaultOptions = defaultOptions;
 		}
 
-		/// <summary>Global and Squad: shipped files, no mod behind them.</summary>
+		/// <summary>Global, Squad and Maneuver: shipped files, no mod behind them.</summary>
 		public bool IsStock
 		{
 			get { return installed == null; }
@@ -49,6 +49,7 @@ namespace ELK
 	{
 		public const string Global = "Global";
 		public const string Squad = "Squad";
+		public const string Maneuver = "Maneuver";
 		public const string AtmosphereAutopilot = "AtmosphereAutopilot";
 		public const string MechJeb2 = "MechJeb2";
 		public const string MechJeb2Plus = "MechJeb2Plus";
@@ -60,6 +61,13 @@ namespace ELK
 		{
 			new ElkGroup(Global, "ELK", "ELK.cfg", null, null, null),
 			new ElkGroup(Squad, "Squad", "ELK_Squad.cfg", null, null, null),
+			// Stock maneuver node editor (ElkNodes); shipped like ELK_Squad.cfg.
+			new ElkGroup(Maneuver, "Maneuver", "ELK_Maneuver.cfg", null, null,
+				new KeyValuePair<string, string>[]
+				{
+					new KeyValuePair<string, string>(ElkNodes.OptAddAt, ElkNodes.AddAtNextApsis),
+					new KeyValuePair<string, string>(ElkNodes.OptAddSeconds, "60"),
+				}),
 			new ElkGroup(AtmosphereAutopilot, "AtmosphereAutopilot", "ELK_AtmosphereAutopilot.cfg",
 				ElkAaBridge.IsInstalled, ElkAaKeys.DescribeConflicts,
 				new KeyValuePair<string, string>[]
@@ -73,7 +81,8 @@ namespace ELK
 				}),
 			// Three tabs, ONE file (ELK_MechJeb2.cfg): the plain tab carries the
 			// options and the conflict scanner, the "+" and planner tabs only
-			// their slots. The shared "hotkeys" switch of the file governs all.
+			// their slots. Each tab has its own on/off value in the file
+			// ("hotkeys", "hotkeys_MechJeb2Plus", "hotkeys_MechJeb2Planner").
 			new ElkGroup(MechJeb2, "MechJeb2", "ELK_MechJeb2.cfg",
 				ElkMjBridge.IsInstalled, ElkMjBridge.DescribeConflicts,
 				new KeyValuePair<string, string>[]

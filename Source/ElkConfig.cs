@@ -195,9 +195,11 @@ namespace ELK
 				bool created = false;
 				if (!File.Exists(path))
 				{
-					if (group.id == ElkGroups.Squad)
+					if (group.id == ElkGroups.Global)
+						created = WriteGlobalTemplate(group, path);
+					else if (group.id == ElkGroups.Squad)
 						created = WriteSquadFromLegacy(group, path);
-					else if (!group.IsStock && group.IsInstalled)
+					else if (group.IsStock || group.IsInstalled)
 						created = WriteTemplate(group, path);
 				}
 
@@ -205,7 +207,7 @@ namespace ELK
 				ConfigNode node = (root == null) ? null : root.GetNode("ELK");
 				if (node == null)
 				{
-					// The two stock files ship with the mod, so their absence
+					// The stock files ship with the mod, so their absence
 					// is a real problem; a missing third-party file just
 					// means that mod is not installed.
 					if (group.IsStock)
@@ -221,7 +223,12 @@ namespace ELK
 					if (bool.TryParse(node.GetValue("enabled"), out b)) Enabled = b;
 					if (bool.TryParse(node.GetValue("toolbar"), out b)) ToolbarEnabled = b;
 				}
-				if (bool.TryParse(node.GetValue("hotkeys"), out b)) groupHotkeys[group.id] = b;
+				// Tabs sharing a file each have their own switch; a file written
+				// before that has only the shared "hotkeys", inherited by all.
+				string hotkeys = node.GetValue(HotkeysKey(group));
+				if (hotkeys == null)
+					hotkeys = node.GetValue(HotkeysShared);
+				if (bool.TryParse(hotkeys, out b)) groupHotkeys[group.id] = b;
 
 				Dictionary<string, string> values = new Dictionary<string, string>();
 				for (int v = 0; v < node.values.Count; v++)
@@ -259,7 +266,7 @@ namespace ELK
 			}
 
 			List<string> sets = ElkSets.Names;
-			Debug.Log("[ELK] v" + Version + ": enabled=" + Enabled + " toolbar=" + ToolbarEnabled
+			Debug.Log("[ELK] v" + Version + ": enabled=" + Enabled + " toolbar=" + ToolbarEnabled + " log=" + ElkLog.Enabled
 				+ " sas_autoengage=" + SasAutoEngage
 				+ " sets=" + (sets.Count == 0 ? "off" : string.Join("/", sets.ToArray()) + " default " + ElkSets.GlobalActive + (ElkSets.PerVessel ? " per vessel" : " global"))
 				+ "; slots bound: " + summary);
@@ -354,13 +361,39 @@ namespace ELK
 			SetBool(ElkGroups.Squad, OptLightsResync, value);
 		}
 
-		/// <summary>Switches a group's hotkeys on or off in memory and persists it to that group's file.</summary>
+		private const string HotkeysShared = "hotkeys";
+
+		/// <summary>Name of a tab's on/off value in its cfg: "hotkeys" for the first group of a
+		/// file, "hotkeys_<id>" for the other tabs sharing that file (the MechJeb2 tabs).</summary>
+		private static string HotkeysKey(ElkGroup group)
+		{
+			for (int i = 0; i < ElkGroups.All.Count; i++)
+			{
+				if (ElkGroups.All[i].cfgFileName == group.cfgFileName)
+					return (ElkGroups.All[i] == group) ? HotkeysShared : HotkeysShared + "_" + group.id;
+			}
+			return HotkeysShared;
+		}
+
+		/// <summary>Switches one tab's hotkeys on or off in memory and persists it to its file.
+		/// Tabs sharing the file keep their state: one still inheriting the shared value gets
+		/// its own value written first, so changing the shared one cannot drag it along.</summary>
 		public static void SetGroupHotkeys(string groupId, bool value)
 		{
-			if (ElkGroups.Find(groupId) == null)
+			ElkGroup group = ElkGroups.Find(groupId);
+			if (group == null)
 				return;
+			for (int i = 0; i < ElkGroups.All.Count; i++)
+			{
+				ElkGroup sibling = ElkGroups.All[i];
+				if (sibling == group || sibling.cfgFileName != group.cfgFileName)
+					continue;
+				string key = HotkeysKey(sibling);
+				if (key != HotkeysShared && GetOption(sibling.id, key) == null)
+					SetBool(sibling.id, key, GroupHotkeysEnabled(sibling.id));
+			}
 			groupHotkeys[groupId] = value;
-			SetBool(groupId, "hotkeys", value);
+			SetBool(groupId, HotkeysKey(group), value);
 		}
 
 		private static void SetSlotValue(string slotId, string valueName, string text)
@@ -397,7 +430,11 @@ namespace ELK
 		{
 			ConfigNode root = new ConfigNode();
 			ConfigNode node = root.AddNode("ELK");
-			node.AddValue("hotkeys", "true");
+			for (int i = 0; i < ElkGroups.All.Count; i++)
+			{
+				if (ElkGroups.All[i].cfgFileName == group.cfgFileName)
+					node.AddValue(HotkeysKey(ElkGroups.All[i]), "true");
+			}
 			if (group.defaultOptions != null)
 			{
 				for (int i = 0; i < group.defaultOptions.Length; i++)
@@ -406,7 +443,28 @@ namespace ELK
 				}
 			}
 			AddSlotNodes(group, node, null);
-			return SaveNew(root, path, group.tabLabel + " detected, created " + path);
+			return SaveNew(root, path, (group.IsStock ? "created " : group.tabLabel + " detected, created ") + path);
+		}
+
+		/// <summary>ELK.cfg missing (it ships with the mod): recreates it with the shipped
+		/// defaults and empty SET_* keys, without the shipped comments.</summary>
+		private static bool WriteGlobalTemplate(ElkGroup group, string path)
+		{
+			ConfigNode root = new ConfigNode();
+			ConfigNode node = root.AddNode("ELK");
+			node.AddValue("enabled", "true");
+			node.AddValue("toolbar", "true");
+			node.AddValue(ElkLog.OptLog, "true");
+			node.AddValue(ElkSets.OptSets, "");
+			node.AddValue(ElkSets.OptActive, "");
+			node.AddValue(ElkSets.OptPerVessel, "true");
+			node.AddValue(ElkSets.OptDisengage, "*");
+			for (int i = 0; i < ElkSlots.All.Count; i++)
+			{
+				if (ElkSlots.All[i].group == group.id)
+					node.AddNode(ElkSlots.All[i].id).AddValue("key", "");
+			}
+			return SaveNew(root, path, "created " + path + " with default options");
 		}
 
 		/// <summary>ELK_Squad.cfg missing: recreates it, carrying over the stock keys an old single-file ELK.cfg may still hold.</summary>

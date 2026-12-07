@@ -167,7 +167,7 @@ namespace ELK
 				}
 			}
 			if (done.Count > 0)
-				Debug.Log("[ELK] set '" + set + "' left: switched off " + string.Join(", ", names.ToArray()));
+				ElkLog.Info("[ELK] set '" + set + "' left: switched off " + string.Join(", ", names.ToArray()));
 		}
 
 		/// <summary>Rotates the active set by delta (+1 next, -1 previous), wrapping around.</summary>

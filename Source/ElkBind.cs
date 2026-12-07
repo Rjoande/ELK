@@ -37,6 +37,23 @@ namespace ELK
 			return true;
 		}
 
+		/// <summary>True while the primary and every modifier are held (repeat while held).</summary>
+		public bool Held()
+		{
+			if (IsNone)
+				return false;
+			KeyCode key = ElkJoysticks.Physical(primary);
+			if (key == KeyCode.None || !Input.GetKey(key))
+				return false;
+			for (int i = 0; i < modifiers.Count; i++)
+			{
+				KeyCode mod = ElkJoysticks.Physical(modifiers[i]);
+				if (mod == KeyCode.None || !Input.GetKey(mod))
+					return false;
+			}
+			return true;
+		}
+
 		/// <summary>True if this and other share the same primary key, whatever the modifiers.</summary>
 		public bool SharesPrimaryWith(ElkBind other)
 		{

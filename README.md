@@ -45,6 +45,23 @@ Every key ships **empty**. This is deliberate: ELK never picks a default for you
 The resync options resend the command to *every* action in the group. Gear, lights and any part whose action follows on/off stay in line, but a part whose action does not (a one-way Extend/Retract, some toggles) flips on every resend: with the option on, keep such parts out of the Gear / Lights groups.
 | `SAS_STABILITY`, `SAS_PROGRADE`, `SAS_RETROGRADE`, `SAS_NORMAL`, `SAS_ANTINORMAL`, `SAS_RADIAL_IN`, `SAS_RADIAL_OUT`, `SAS_TARGET`, `SAS_ANTITARGET`, `SAS_MANEUVER` | Select that SAS mode; switches SAS on first if needed (`sas_autoengage`). Does nothing when the mode isn't available (no node, no target) - checked before SAS is engaged. Radial in/out follow the navball markers. |
 
+**Maneuver tab** - `ELK_Maneuver.cfg`
+
+Each key presses the matching button of the stock maneuver node editor, so these keys work in map view only, where stock enables the editor (they ship with `map` on).
+
+| Slot | Does |
+|---|---|
+| `NODE_ADD` | Adds a node and opens it in the editor, like "Add maneuver" on the orbit. `node_add_at` (button in the tab): `next_apsis` (default), `apoapsis`, `periapsis`, or `time` = `node_add_seconds` (default 60, field in the tab) ahead. With nodes already planned, on the orbit after the last one, counted from its time. No such apsis ahead (escape trajectory, periapsis passed): `node_add_seconds` ahead instead. Never later than 10 s before an SOI change, atmosphere entry or, on an airless body, impact; with less than 10 s left, a message and no node. |
+| `NODE_DELETE` | Deletes the node open in the editor. |
+| `NODE_NEXT`, `NODE_PREV` | Open the next / previous node in the editor, like its arrows (past the last one, none is open). |
+| `NODE_WARP` | Warp to the node, like the editor's button (stock offers it with the first node open). |
+| `NODE_PROGRADE`, `NODE_RETROGRADE`, `NODE_NORMAL`, `NODE_ANTINORMAL`, `NODE_RADIAL_IN`, `NODE_RADIAL_OUT` | One step of delta-v in that direction on the node open in the editor. Repeat while held. |
+| `NODE_TIME_UP`, `NODE_TIME_DOWN` | Move the node one time step later / earlier. Repeat while held. |
+| `NODE_ORBIT_NEXT`, `NODE_ORBIT_PREV` | Move the node one orbit later / earlier. |
+| `NODE_STEP_UP`, `NODE_STEP_DOWN` | Move the editor's precision slider one notch: the step of the delta-v and time keys. |
+
+Burn, time and orbit keys never open a node: with none open in the editor they show a message and do nothing (open one with `NODE_NEXT`).
+
 **AtmosphereAutopilot tab** - `ELK_AtmosphereAutopilot.cfg` (needs [AtmosphereAutopilot](https://github.com/Boris-Barboris/AtmosphereAutopilot))
 
 | Slot | Does |
@@ -65,9 +82,9 @@ The resync options resend the command to *every* action in the group. Gear, ligh
 | `AA_SPD_UP/DOWN` | Move the speed setpoint by `aa_spd_step` in the unit chosen in AA's window (m/s, kts, IAS, kIAS; Mach by step x 0.01). Like the bug keys, they never switch anything on: the speed can be preset with speed control off. AA has no native key for this. |
 | `AA_APR_TOGGLE` | **Approach Autopilot** (or AtmosphereApproach, its former name) only: APR arm/disarm, same as its own hotkey: it only flips the arm state, without selecting the controller or touching the master switch. The row appears only with either installed; with both, the key goes to AtmosphereApproach, since Approach Autopilot disables itself until the old folder is deleted. |
 | `AA_GND_TOGGLE` | **Approach Autopilot 1.2.0** or later only: ground assist on/off, same as its own hotkey and its Ground assist window. |
-| `AA_GND_TRACK` | **Approach Autopilot 1.2.0** or later only: GND "track here", same as its own hotkey: engages the ground assist now, on the runway under the wheels or on a line through the current position. Approach Autopilot refuses it, with its own message, while the assist or the AA master is off, APR is flying or the vessel is not on its wheels. |
+| `AA_GND_TRACK` | **Approach Autopilot 1.2.0** or later only: GND "track here", same as its own hotkey: engages the ground assist now, on the runway under the wheels or on a line through the current position. Approach Autopilot refuses it, with its own message, while the assist is off, APR is flying or the vessel is not on its wheels. |
 
-With `aa_autoengage` (default on) a Cruise mode, hold, sync or FBW toggle key pressed while that controller is off switches AA on with it first, so one press does what its name says; off, those keys only act while their controller is already flying, like AA's own hotkeys. `aa_autoshow` (default off) opens the AA window whenever a key switches something on.
+With `aa_autoengage` (default on) a Cruise mode, hold, sync or FBW toggle key pressed while that controller is off switches AA on with it first, so one press does what its name says; off, those keys only act while their controller is already flying, like AA's own hotkeys. The two GND keys likewise switch the AA master on, which the ground assist needs ("track here" always, assist on/off only when switching the assist on). `aa_autoshow` (default off) opens the AA window whenever a key switches something on.
 
 **MechJeb2 tab** - `ELK_MechJeb2.cfg` (needs [MechJeb2](https://github.com/MuMech/MechJeb2)); the actions MechJeb also offers as part action groups, here as global hotkeys that find the vessel's master MechJeb on every press.
 
@@ -133,13 +150,13 @@ Name some sets in `ELK.cfg` - `sets = Stock, MechJeb, AA` - then give each hotke
 
 ## Map view
 
-Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes, the SCANsat keys and the MJ Planner keys ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus still blocks every hotkey.
+Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes, the Maneuver keys, the SCANsat keys and the MJ Planner keys ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus still blocks every hotkey.
 
 An SAS mode key that selects a mode also brings the navball back when it is hidden - in flight and in map view, where it frees the attitude controls the way the navball's own button does (`sas_navball`, default on, checkbox in the Squad tab). Stock never does this by itself.
 
 ## Configuration
 
-All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg` and `ELK_Squad.cfg` ship with the mod; each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted.
+All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg`, `ELK_Squad.cfg` and `ELK_Maneuver.cfg` ship with the mod (and are recreated if missing); each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted.
 
 `ELK.cfg` - global options:
 
@@ -148,6 +165,7 @@ ELK
 {
 	enabled = true           // false: every hotkey off
 	toolbar = true           // false: no Space Center button, dependencies not needed
+	log = true               // false: no key-press / result lines in KSP.log (warnings always)
 	sets =                   // key sets, comma-separated, in rotation order; empty = feature off
 	active_set =             // default set for new vessels (or the only set when sets_per_vessel = false)
 	sets_per_vessel = true
@@ -164,6 +182,8 @@ A per-tab file - `ELK_Squad.cfg` shown, the mod files have the same shape with t
 ELK
 {
 	hotkeys = true           // false: every hotkey of this tab off, keys kept
+	                         // (ELK_MechJeb2.cfg: also hotkeys_MechJeb2Plus and
+	                         // hotkeys_MechJeb2Planner, one per tab)
 	sas_autoengage = true
 	sas_navball = true
 	gear_resync = false
@@ -186,7 +206,7 @@ ELK
 
 (Each node name and brace on its own line: stock's config parser doesn't handle inline `NODE { key = X }`.)
 
-Tab options: `sas_autoengage`, `sas_navball`, `gear_resync`, `lights_resync` (Squad); `aa_autoengage`, `aa_autoshow`, `aa_vs_step` = 1, `aa_alt_step` = 50, `aa_hdg_step` = 1, `aa_spd_step` = 5 (AtmosphereAutopilot); `mj_autoengage`, `mj_autoshow`, `mj_trans_step` = 1, `mj_navball` (MechJeb2). All have a checkbox or field in their tab.
+Tab options: `sas_autoengage`, `sas_navball`, `gear_resync`, `lights_resync` (Squad); `aa_autoengage`, `aa_autoshow`, `aa_vs_step` = 1, `aa_alt_step` = 50, `aa_hdg_step` = 1, `aa_spd_step` = 5 (AtmosphereAutopilot); `mj_autoengage`, `mj_autoshow`, `mj_trans_step` = 1, `mj_navball` (MechJeb2); `node_add_at`, `node_add_seconds` (Maneuver). All have a checkbox or field in their tab.
 
 `sas_autoengage = true` (the default) means an SAS mode key pressed while SAS is *off* switches SAS on and selects that mode in one press, exactly as if you had pressed the stock SAS key (<kbd>T</kbd>) first. Set it to `false` and the SAS keys only ever change mode while SAS is already on. Either way a mode key still does nothing when the mode itself isn't available (*Maneuver* with no node planned, *Target* with nothing targeted): ELK checks that before engaging anything, so a dead key press can't leave you with SAS switched on behind your back.
 
