@@ -13,9 +13,20 @@ namespace ELK
 
 		private static ElkWindow instance;
 
-		// Position only: GUILayout.Window auto-sizes to the contents (no
-		// ScrollView), so the window grows and shrinks by itself.
-		private Rect windowRect = new Rect(200, 100, 660, 400);
+		// GUILayout.Window takes the rect's height as a minimum: it grows to
+		// fit the contents (no ScrollView) and never shrinks. Every tab thus
+		// gets the height of the tallest one seen; the measuring pass below
+		// shows each tab once, off screen, before the window appears.
+		private Rect windowRect = new Rect(200, 100, 660, 100);
+
+		// Measuring pass at open: each installed tab is drawn for a few
+		// frames off screen (the rect GUILayout.Window returns lags the
+		// drawn layout), then the first tab and the real position return.
+		private const float OffScreenX = -10000f;
+		private const int FramesPerTab = 3;
+		private List<string> measureTabs;
+		private int measureFrames;
+		private float shownX;
 		private string activeGroupId = ElkGroups.Global;
 		private string capturingSlotId;
 		private string lastCaptureSlotId;
@@ -32,6 +43,37 @@ namespace ELK
 				return;
 			GameObject go = new GameObject("ElkWindow");
 			instance = go.AddComponent<ElkWindow>();
+			instance.StartMeasuring();
+		}
+
+		private void StartMeasuring()
+		{
+			measureTabs = new List<string>();
+			for (int i = 0; i < ElkGroups.All.Count; i++)
+			{
+				if (ElkGroups.All[i].IsInstalled)
+					measureTabs.Add(ElkGroups.All[i].id);
+			}
+			measureFrames = 0;
+			shownX = windowRect.x;
+			windowRect.x = OffScreenX;
+			activeGroupId = measureTabs[0];
+		}
+
+		public void Update()
+		{
+			if (measureTabs == null)
+				return;
+			measureFrames++;
+			int tab = measureFrames / FramesPerTab;
+			if (tab < measureTabs.Count)
+			{
+				activeGroupId = measureTabs[tab];
+				return;
+			}
+			activeGroupId = measureTabs[0];
+			windowRect.x = shownX;
+			measureTabs = null;
 		}
 
 		public static void Close()
@@ -92,6 +134,10 @@ namespace ELK
 			else if (activeGroupId == ElkGroups.Squad)
 			{
 				DrawSasAutoEngageToggle();
+			}
+			else if (activeGroupId == ElkGroups.Maneuver)
+			{
+				DrawManeuverOptions();
 			}
 			else if (activeGroupId == ElkGroups.AtmosphereAutopilot)
 			{
@@ -208,6 +254,15 @@ namespace ELK
 			if (!enabledWanted)
 			{
 				GUILayout.Label("Off: no hotkey fires until this is switched back on.");
+			}
+
+			// "log" of ELK.cfg: per-press and result lines in KSP.log.
+			// Warnings and the per-scene summary are written anyway.
+			bool logNow = ElkLog.Enabled;
+			bool logWanted = GUILayout.Toggle(logNow, " Write key presses and results to KSP.log (warnings always)");
+			if (logWanted != logNow)
+			{
+				ElkConfig.SetBool(ElkGroups.Global, ElkLog.OptLog, logWanted);
 			}
 			GUILayout.Space(6);
 
@@ -383,6 +438,47 @@ namespace ELK
 
 		/// <summary>The Squad tab's options: SAS auto-engage, navball, gear and lights resync.
 		/// Committed on click, like a capture.</summary>
+		/// <summary>Maneuver tab: where NODE_ADD puts a new node (node_add_at), one button
+		/// cycling the three values; committed on click.</summary>
+		private string addSecondsText;
+
+		private void DrawManeuverOptions()
+		{
+			string current = ElkNodes.AddAt;
+			GUILayout.BeginHorizontal();
+			GUILayout.Label("New node at:", GUILayout.Width(LabelWidth));
+			GUI.enabled = !ElkCapture.IsCapturing;
+			string label = current == ElkNodes.AddAtApoapsis ? "Apoapsis"
+				: current == ElkNodes.AddAtPeriapsis ? "Periapsis"
+				: current == ElkNodes.AddAtTime ? "In time below" : "Next apsis";
+			if (GUILayout.Button(label, GUILayout.Width(BindWidth)))
+			{
+				int next = (Array.IndexOf(ElkNodes.AddAtValues, current) + 1) % ElkNodes.AddAtValues.Length;
+				ElkConfig.SetOption(ElkGroups.Maneuver, ElkNodes.OptAddAt, ElkNodes.AddAtValues[next]);
+			}
+			// node_add_seconds: saved as soon as the text is a valid number >= 1,
+			// like the AA step fields.
+			GUILayout.Space(10);
+			GUILayout.Label("Time:", GUILayout.Width(38));
+			if (addSecondsText == null)
+				addSecondsText = ElkNodes.AddSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+			string typed = GUILayout.TextField(addSecondsText, 8, GUILayout.Width(60));
+			if (typed != addSecondsText)
+			{
+				addSecondsText = typed;
+				float value;
+				if (float.TryParse(typed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value) && value >= 1f)
+					ElkConfig.SetFloat(ElkGroups.Maneuver, ElkNodes.OptAddSeconds, value);
+			}
+			GUILayout.Label("s");
+			GUI.enabled = true;
+			GUILayout.FlexibleSpace();
+			GUILayout.EndHorizontal();
+			GUILayout.Label("No apsis ahead: the time above; never within 10 s of SOI change, atmosphere or impact.");
+			GUILayout.Label("Keys work in map view, on the node open in the editor; step = its precision slider.");
+			GUILayout.Space(6);
+		}
+
 		private void DrawSasAutoEngageToggle()
 		{
 			GUI.enabled = !ElkCapture.IsCapturing;
