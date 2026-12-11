@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v1.3.0
+
 ### Added
 - Maneuver tab: keys for the stock maneuver node editor in map view, from adding a node to editing it and warping to it.
 - MJ Planner tab: one key per MechJeb2 Maneuver Planner operation, which creates its node without opening the planner window.
@@ -14,6 +16,7 @@
 
 ### Fixed
 - A missing `ELK.cfg` is recreated instead of a warning at every scene change.
+- No more `does not exist` warnings in `KSP.log` for the files of mods that are not installed.
 
 ## v1.2.0
 

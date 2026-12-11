@@ -533,7 +533,7 @@ namespace ELK
 			GUI.enabled = !ElkCapture.IsCapturing;
 
 			DrawBoolOption(ElkGroups.AtmosphereAutopilot, ElkAaBridge.OptAutoEngage, true,
-				" Cruise/FBW keys also switch the autopilot on");
+				" Cruise, FBW and GND keys also switch the autopilot on");
 			DrawBoolOption(ElkGroups.AtmosphereAutopilot, ElkAaBridge.OptAutoShow, false,
 				" Also open the AA window when switching it on");
 

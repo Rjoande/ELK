@@ -14,7 +14,7 @@ namespace ELK
 {
 	public static class ElkConfig
 	{
-		public const string Version = "1.2.0";
+		public const string Version = "1.3.0";
 
 		private const string OptSasAutoEngage = "sas_autoengage";
 		private const string OptSasNavball = "sas_navball";
@@ -203,7 +203,9 @@ namespace ELK
 						created = WriteTemplate(group, path);
 				}
 
-				ConfigNode root = ConfigNode.Load(path);
+				// ConfigNode.Load logs a warning for a missing file; the file of
+				// a mod that is not installed is never created, so skip it.
+				ConfigNode root = File.Exists(path) ? ConfigNode.Load(path) : null;
 				ConfigNode node = (root == null) ? null : root.GetNode("ELK");
 				if (node == null)
 				{
