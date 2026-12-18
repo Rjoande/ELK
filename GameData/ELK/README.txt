@@ -272,7 +272,8 @@ Nothing happens when I press my key
     slot's key set is the active one (the on-screen message after
     SET_NEXT tells you), and that no other mod grabs the same key first.
     Every press ELK acts on is logged as "[ELK] <slot> fired" in
-    Player.log, and every press it ignores says why.
+    Player.log, and every press it ignores says why: a press stopped by
+    the game's input lock names the lock ("not fired, input locked by").
 
 My key does nothing in map view
     Switch its "map" flag on (the Map button on its row).

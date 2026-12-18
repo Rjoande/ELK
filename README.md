@@ -150,7 +150,7 @@ Name some sets in `ELK.cfg` - `sets = Stock, MechJeb, AA` - then give each hotke
 
 ## Map view
 
-Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes, the Maneuver keys, the SCANsat keys and the MJ Planner keys ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus still blocks every hotkey.
+Each hotkey has a `map` flag (`Map` button on its row): on, the key also fires in map view, navball shown or hidden; off, it is flight-scene only. The 10 stock SAS modes, the Maneuver keys, the SCANsat keys and the MJ Planner keys ship on, everything else off; `SET_NEXT` / `SET_PREV` always work in map view. A text field with keyboard focus, the pause menu or a vessel you can't control still blocks every hotkey; locks on action groups or staging alone (Action Groups Extended, stock `Alt+L`) don't.
 
 An SAS mode key that selects a mode also brings the navball back when it is hidden - in flight and in map view, where it frees the attitude controls the way the navball's own button does (`sas_navball`, default on, checkbox in the Squad tab). Stock never does this by itself.
 

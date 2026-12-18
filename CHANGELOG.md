@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v1.3.1
+
 ### Changed
 - A hotkey pressed while the game's input is locked writes the name of the lock to `KSP.log`.
 
