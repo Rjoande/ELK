@@ -47,23 +47,55 @@ namespace ELK
 		// by NavBallToggle as the navball is shown or hidden there).
 		private const string MapViewLockId = "MapView";
 
+		// Locks on nothing but action groups and staging never mean "the player is
+		// typing": Action Groups Extended holds CUSTOM_ACTION_GROUPS for the whole
+		// flight, stock Alt+L holds STAGING. KEYBOARDINPUT contains both bits.
+		private const ulong NarrowLocks = (ulong)(ControlTypes.GROUPS_ALL | ControlTypes.STAGING);
+
+		/// <summary>True when this input lock silences the hotkeys. One bit shared with
+		/// KEYBOARDINPUT is enough, as in stock's IsLocked, except for the narrow locks
+		/// above and, in map view, the always-present MapView lock.</summary>
+		private static bool Blocks(KeyValuePair<string, ulong> entry, bool inMap)
+		{
+			if (inMap && entry.Key == MapViewLockId)
+				return false;
+			return (entry.Value & (ulong)ControlTypes.KEYBOARDINPUT & ~NarrowLocks) != 0uL;
+		}
+
 		// True while a text field has focus or anything else locks the keyboard.
-		// In map view the always-present MapView lock is left out of the test (it
-		// overlaps KEYBOARDINPUT); other locks count. Verified on KSP 1.12.5.
 		private static bool KeyboardLocked(bool inMap)
 		{
 			if (!InputLockManager.IsLocked(ControlTypes.KEYBOARDINPUT))
 				return false;
-			if (!inMap)
-				return true;
-
-			ulong others = 0uL;
 			foreach (KeyValuePair<string, ulong> entry in InputLockManager.lockStack)
 			{
-				if (entry.Key != MapViewLockId)
-					others |= entry.Value;
+				if (Blocks(entry, inMap))
+					return true;
 			}
-			return (others & (ulong)ControlTypes.KEYBOARDINPUT) != 0uL;
+			return false;
+		}
+
+		/// <summary>Hotkeys locked: logs each bound key that would have fired, with the
+		/// locks in the way, so a key that does nothing has an answer in the log.</summary>
+		private static void LogLockedPresses(Vessel vessel, bool inMap)
+		{
+			for (int i = 0; i < ElkSlots.All.Count; i++)
+			{
+				ElkSlot slot = ElkSlots.All[i];
+				ElkBind bind;
+				if (!ElkConfig.Binds.TryGetValue(slot.id, out bind) || bind.IsNone || !bind.Matches())
+					continue;
+				if (!ElkConfig.GroupHotkeysEnabled(slot.group) || !slot.IsAvailable || !ElkSets.SlotActive(slot.id, vessel))
+					continue;
+
+				string locks = "";
+				foreach (KeyValuePair<string, ulong> entry in InputLockManager.lockStack)
+				{
+					if (Blocks(entry, inMap))
+						locks += (locks.Length > 0 ? ", " : "") + entry.Key + " (0x" + entry.Value.ToString("X") + ")";
+				}
+				ElkLog.Info("[ELK] " + slot.id + " (" + bind.Describe() + "): not fired, input locked by " + locks);
+			}
 		}
 
 		public void Update()
@@ -75,10 +107,14 @@ namespace ELK
 				return;
 
 			bool inMap = MapView.MapIsEnabled;
-			if (KeyboardLocked(inMap))
-				return;
-
 			Vessel vessel = FlightGlobals.ActiveVessel;
+			if (KeyboardLocked(inMap))
+			{
+				if (ElkLog.Enabled)
+					LogLockedPresses(vessel, inMap);
+				return;
+			}
+
 			for (int i = 0; i < ElkSlots.All.Count; i++)
 			{
 				ElkSlot slot = ElkSlots.All[i];

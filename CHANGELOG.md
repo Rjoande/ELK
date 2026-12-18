@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## v1.3.1
+
+### Changed
+- A hotkey pressed while the game's input is locked writes the name of the lock to `KSP.log`.
+
+### Fixed
+- All hotkeys were dead in flight with Action Groups Extended installed, or with the stock staging lock (Alt+L) on.
 
 ## v1.3.0
 
