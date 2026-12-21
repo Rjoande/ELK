@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Key names window, opened from the ELK tab: your own names for keys and combinations, shown in the key column and in conflict warnings.
+
+### Changed
+- Joystick labels moved to the Key names window and are saved on Enter or when leaving the field, not at every character.
+
+### Fixed
+- Renaming a joystick no longer breaks keys written by hand in the `label.Bn` form: they are rewritten with KeyCode names.
+
 ## v1.3.1
 
 ### Changed
