@@ -4,6 +4,8 @@
 
 A small KSP plugin that assigns configurable hotkeys to functions that don't have any: toggling stock *Brakes*, jumping to a specific SAS mode, and - when the mod is installed - the autopilot modes, holds and windows of **AtmosphereAutopilot**, **Approach Autopilot** (formerly AtmosphereApproach), **MechJeb2**, **NavUtilities** and **SCANsat**. Keys can be grouped into **key sets** that rotate with a single press, so the same keypad drives the stock SAS on a rocket and Cruise Flight on a plane. An optional in-game toolbar (Space Center only) lets you assign keys by pressing them, instead of hand-editing a config file.
 
+What changed in each release is in the [changelog](CHANGELOG.md); what is planned next is in the [roadmap](ROADMAP.md).
+
 ## The problem
 
 Stock KSP has no way to:
@@ -173,6 +175,7 @@ ELK
 	SET_NEXT { key = }
 	SET_PREV { key = }
 	DEVICES { }              // joysticks known by name, written by ELK (see Key format)
+	INPUT_NAMES { }          // your names for keys, written by ELK (see Key format)
 }
 ```
 
@@ -210,7 +213,7 @@ Tab options: `sas_autoengage`, `sas_navball`, `gear_resync`, `lights_resync` (Sq
 
 `sas_autoengage = true` (the default) means an SAS mode key pressed while SAS is *off* switches SAS on and selects that mode in one press, exactly as if you had pressed the stock SAS key (<kbd>T</kbd>) first. Set it to `false` and the SAS keys only ever change mode while SAS is already on. Either way a mode key still does nothing when the mode itself isn't available (*Maneuver* with no node planned, *Target* with nothing targeted): ELK checks that before engaging anything, so a dead key press can't leave you with SAS switched on behind your back.
 
-**Key format**: optional modifiers separated by `+`, then the main key, all literal `UnityEngine.KeyCode` names - e.g. `Y`, `LeftAlt+Y`, `LeftControl+LeftShift+G`. A key captured through the toolbar is written back in this exact format, so both ways of setting a key stay compatible. **Joystick buttons** follow the device, not its number: Windows hands out joystick numbers in a different order from one launch to the next, so a captured button (`Joystick1Button10` in the file) is tied to the device's name in the `DEVICES` node and fires on that device wherever it sits; a device that isn't connected simply does nothing. Each device gets a short label, editable in the ELK tab (which also shows where each known device is right now and lets you forget one), and the window shows such a key as `VKBsim.B10` - a form the cfg accepts too.
+**Key format**: optional modifiers separated by `+`, then the main key, all literal `UnityEngine.KeyCode` names - e.g. `Y`, `LeftAlt+Y`, `LeftControl+LeftShift+G`. A key captured through the toolbar is written back in this exact format, so both ways of setting a key stay compatible. **Joystick buttons** follow the device, not its number: Windows hands out joystick numbers in a different order from one launch to the next, so a captured button (`Joystick1Button10` in the file) is tied to the device's name in the `DEVICES` node and fires on that device wherever it sits; a device that isn't connected simply does nothing. Each device gets a short label, editable in the **Key names** window (button in the ELK tab, which also shows where each known device is right now and lets you forget one), and the window shows such a key as `VKBsim.B10` - a form the cfg accepts too. Renaming a device rewrites the keys written in that form. The same window lets you give any key or combination your own name (up to 20 characters, e.g. `LeftShift+F7` -> `Lasers`): the key column and the conflict warnings show it instead of the key, and `KSP.log` keeps the real key. A combination without a name of its own is shown with the names of its keys (`LeftShift+Lasers`); names live in the `INPUT_NAMES` node of `ELK.cfg`.
 
 ### Toolbar
 
