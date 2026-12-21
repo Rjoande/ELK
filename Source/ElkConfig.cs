@@ -166,6 +166,16 @@ namespace ELK
 			return Path.Combine(pluginDataDir, group.cfgFileName);
 		}
 
+		/// <summary>True once Load() has run in this game session: the DEVICES and INPUT_NAMES lists are only meaningful (and safe to save) after it.</summary>
+		public static bool Loaded { get; private set; }
+
+		/// <summary>Loads the cfgs unless already done: for callers that can run before any ELK scene (another mod calling ElkShared). A save on empty lists would wipe DEVICES.</summary>
+		public static void EnsureLoaded()
+		{
+			if (!Loaded)
+				Load();
+		}
+
 		public static void Load()
 		{
 			Enabled = true;
@@ -184,7 +194,9 @@ namespace ELK
 			// place before any group's keys are parsed: a key may be written
 			// in the "label.Bn" form that needs them.
 			ConfigNode globalRoot = ConfigNode.Load(PathFor(ElkGroups.Find(ElkGroups.Global)));
-			ElkJoysticks.Load((globalRoot == null) ? null : globalRoot.GetNode("ELK"));
+			ConfigNode globalNode = (globalRoot == null) ? null : globalRoot.GetNode("ELK");
+			ElkJoysticks.Load(globalNode);
+			ElkInputNames.Load(globalNode);
 
 			StringBuilder summary = new StringBuilder();
 			for (int g = 0; g < ElkGroups.All.Count; g++)
@@ -272,6 +284,7 @@ namespace ELK
 				+ " sas_autoengage=" + SasAutoEngage
 				+ " sets=" + (sets.Count == 0 ? "off" : string.Join("/", sets.ToArray()) + " default " + ElkSets.GlobalActive + (ElkSets.PerVessel ? " per vessel" : " global"))
 				+ "; slots bound: " + summary);
+			Loaded = true;
 		}
 
 		/// <summary>Sets a slot's bind in memory and immediately persists that slot's group file to disk (toolbar capture/clear commit — no restart needed).</summary>
@@ -315,7 +328,7 @@ namespace ELK
 					&& previous.ToKeySpec() != copy.ToKeySpec();
 				SetBind(to, copy);
 				copied++;
-				lines.Add("  " + from + " (" + copy.Describe() + ") -> " + to + (overwritten ? " (replaced " + previous.Describe() + ")" : ""));
+				lines.Add("  " + from + " (" + ElkInputNames.DisplayWithKey(copy) + ") -> " + to + (overwritten ? " (replaced " + ElkInputNames.DisplayWithKey(previous) + ")" : ""));
 			}
 			lines.Insert(0, copied == 0 ? "Nothing to copy: no " + fromLabel + " key is bound."
 				: "Copied " + copied + " key(s) from " + fromLabel + " to " + toLabel + " (" + fromLabel + " unchanged):");
@@ -330,6 +343,70 @@ namespace ELK
 			ConfigNode node = OpenElkNode(path, out root);
 			ElkJoysticks.Save(node);
 			root.Save(path);
+		}
+
+		/// <summary>Rewrites the INPUT_NAMES node of ELK.cfg from ElkInputNames (called on every change).</summary>
+		public static void SaveInputNames()
+		{
+			string path = PathFor(ElkGroups.Find(ElkGroups.Global));
+			ConfigNode root;
+			ConfigNode node = OpenElkNode(path, out root);
+			ElkInputNames.Save(node);
+			root.Save(path);
+		}
+
+		/// <summary>After a joystick label change: every slot key of the group files written
+		/// with the old "label.Bn" form is rewritten with KeyCode names from the bind
+		/// in memory (parsed while the old label still existed), or it would be
+		/// unparsable at the next load. A key that did not parse is left alone.</summary>
+		public static void RewriteLabelKeys(string oldLabel)
+		{
+			List<string> files = new List<string>();
+			for (int g = 0; g < ElkGroups.All.Count; g++)
+			{
+				ElkGroup group = ElkGroups.All[g];
+				if (files.Contains(group.cfgFileName))
+					continue;
+				files.Add(group.cfgFileName);
+				string path = PathFor(group);
+				if (!File.Exists(path))
+					continue;
+				ConfigNode root;
+				ConfigNode node = OpenElkNode(path, out root);
+				int rewritten = 0;
+				for (int i = 0; i < ElkSlots.All.Count; i++)
+				{
+					ElkSlot slot = ElkSlots.All[i];
+					ElkGroup slotGroup = ElkGroups.Find(slot.group);
+					if (slotGroup == null || slotGroup.cfgFileName != group.cfgFileName)
+						continue;
+					ConfigNode slotNode = node.GetNode(slot.id);
+					string key = (slotNode == null) ? null : slotNode.GetValue("key");
+					if (string.IsNullOrEmpty(key) || !HasLabelToken(key, oldLabel))
+						continue;
+					ElkBind bind;
+					if (!binds.TryGetValue(slot.id, out bind) || bind == null || bind.IsNone)
+						continue;
+					slotNode.SetValue("key", bind.ToKeySpec(), true);
+					rewritten++;
+				}
+				if (rewritten > 0)
+				{
+					root.Save(path);
+					Debug.Log("[ELK] " + group.cfgFileName + ": " + rewritten + " key(s) written as '" + oldLabel + ".Bn' rewritten with KeyCode names");
+				}
+			}
+		}
+
+		private static bool HasLabelToken(string key, string label)
+		{
+			string[] tokens = key.Split('+');
+			for (int i = 0; i < tokens.Length; i++)
+			{
+				if (ElkJoysticks.IsLabelToken(tokens[i], label))
+					return true;
+			}
+			return false;
 		}
 
 		/// <summary>The mod-wide master switch ("enabled" in ELK.cfg): off, no hotkey fires anywhere; the toolbar stays so it can be switched back on.</summary>

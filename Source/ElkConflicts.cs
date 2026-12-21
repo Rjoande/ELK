@@ -28,7 +28,7 @@ namespace ELK
 				// not a conflict (see ElkSets.CanCoexist).
 				if (candidate.ConflictsWith(kv.Value) && ElkSets.CanCoexist(excludeSlotId, kv.Key))
 				{
-					hits.Add("ELK '" + kv.Key + "' (" + kv.Value.Describe() + ")");
+					hits.Add("ELK '" + kv.Key + "' (" + ElkInputNames.DisplayWithKey(kv.Value) + ")");
 				}
 			}
 

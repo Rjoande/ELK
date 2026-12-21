@@ -90,6 +90,7 @@ namespace ELK
 				instance = null;
 			}
 			ElkCapture.ForceCancel();
+			ElkNamesWindow.Close();
 			if (OnClosed != null)
 			{
 				OnClosed();
@@ -129,7 +130,7 @@ namespace ELK
 			if (activeGroupId == ElkGroups.Global)
 			{
 				DrawSetsOptions();
-				DrawDevices();
+				DrawNamesButton();
 			}
 			else if (activeGroupId == ElkGroups.Squad)
 			{
@@ -318,47 +319,19 @@ namespace ELK
 			GUILayout.Space(6);
 		}
 
-		// ELK tab: joysticks known by name (DEVICES node): editable label,
-		// full name, current position, Forget.
-		private readonly Dictionary<int, string> deviceLabelText = new Dictionary<int, string>();
-
-		private void DrawDevices()
+		// ELK tab: opens the "Key names" window (joysticks known by name and
+		// the player's names of keys), kept apart so its list never sets the
+		// height of every tab.
+		private void DrawNamesButton()
 		{
-			List<ElkJoysticks.Device> devices = ElkJoysticks.Devices;
-			if (devices.Count == 0)
-				return;
 			GUI.enabled = !ElkCapture.IsCapturing;
-			GUILayout.Label("Joysticks known by name (a captured joystick button follows its device, not its number):");
-			int forget = 0;
-			for (int i = 0; i < devices.Count; i++)
+			GUILayout.BeginHorizontal();
+			if (GUILayout.Button(ElkNamesWindow.IsOpen ? "Close key names" : "Key names...", GUILayout.Width(150)))
 			{
-				ElkJoysticks.Device d = devices[i];
-				string text;
-				if (!deviceLabelText.TryGetValue(d.index, out text))
-				{
-					text = d.label;
-					deviceLabelText[d.index] = text;
-				}
-				GUILayout.BeginHorizontal();
-				string edited = GUILayout.TextField(text, ElkJoysticks.MaxLabelLength, GUILayout.Width(85));
-				if (edited != text)
-				{
-					deviceLabelText[d.index] = edited;
-					ElkJoysticks.SetLabel(d.index, edited);
-				}
-				GUILayout.Label("Joystick" + d.index + " = " + d.name, GUILayout.Width(330));
-				GUILayout.Label(ElkJoysticks.Status(d), GUILayout.Width(100));
-				if (GUILayout.Button("Forget", GUILayout.Width(60)))
-				{
-					forget = d.index;
-				}
-				GUILayout.EndHorizontal();
+				ElkNamesWindow.Toggle();
 			}
-			if (forget != 0)
-			{
-				deviceLabelText.Remove(forget);
-				ElkJoysticks.Forget(forget);
-			}
+			GUILayout.Label("Joysticks known by name, your names for keys.");
+			GUILayout.EndHorizontal();
 			GUI.enabled = true;
 			GUILayout.Space(6);
 		}
@@ -678,7 +651,7 @@ namespace ELK
 			DrawMapButton(slot);
 
 			bool isCapturingThisRow = capturingSlotId == slot.id && ElkCapture.IsCapturing;
-			string bindLabel = isCapturingThisRow ? "Press a key..." : bind.Describe();
+			string bindLabel = isCapturingThisRow ? "Press a key..." : ElkInputNames.DisplayName(bind);
 			GUILayout.Label(bindLabel, GUILayout.Width(BindWidth));
 
 			GUI.enabled = !ElkCapture.IsCapturing;

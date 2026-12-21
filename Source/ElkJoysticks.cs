@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using UnityEngine;
 
@@ -24,17 +25,28 @@ namespace ELK
 		// still catches a device plugged in or back during a flight.
 		private const float RefreshSeconds = 2f;
 
+		// Label dates: DateTime.UtcNow.Ticks of the player's change, shared
+		// with KRILL ("latest wins"). Two special values for a label saved
+		// before dates existed: 0 = automatic, never chosen; 1 = chosen at
+		// some unknown time.
+		public const long DateAutomatic = 0L;
+		public const long DateUndated = 1L;
+
 		public class Device
 		{
 			public int index;
 			public string name;
 			public string label;
+			public long date;
 		}
 
 		private static readonly List<Device> devices = new List<Device>();
 		private static string[] names = new string[0];
 		private static float namesRefreshedAt = -1f;
 		private static readonly HashSet<string> warnedMissing = new HashSet<string>();
+
+		/// <summary>Bumped on every change to the list or a label (load, rename, register, forget): windows drop their edit buffers when it moves.</summary>
+		public static int Revision { get; private set; }
 
 		/// <summary>Known devices, in cfg order (read-only use; edit through SetLabel/Forget).</summary>
 		public static List<Device> Devices
@@ -70,6 +82,8 @@ namespace ELK
 			devices.Clear();
 			warnedMissing.Clear();
 			namesRefreshedAt = -1f;
+			Revision++;
+			List<Device> undated = new List<Device>();
 			ConfigNode node = (elkNode == null) ? null : elkNode.GetNode(NodeName);
 			if (node != null)
 			{
@@ -88,9 +102,28 @@ namespace ELK
 					d.index = index;
 					d.name = name;
 					string label = entries[i].GetValue("label");
-					d.label = IsValidLabel(label) && ByLabel(label) == null ? label : DefaultLabel(name, index);
+					long date;
+					if (!IsValidLabel(label) || ByLabel(label) != null)
+					{
+						d.label = DefaultLabel(name, index, null);
+						d.date = DateAutomatic;
+					}
+					else
+					{
+						d.label = label;
+						if (long.TryParse(entries[i].GetValue("date"), NumberStyles.Integer, CultureInfo.InvariantCulture, out date) && date >= 0)
+							d.date = date;
+						else
+							undated.Add(d);
+					}
 					devices.Add(d);
 				}
+			}
+			// Dated only once every device is in: "automatic" is judged
+			// against the other labels. Written at the next save.
+			for (int i = 0; i < undated.Count; i++)
+			{
+				undated[i].date = LooksAutomatic(undated[i]) ? DateAutomatic : DateUndated;
 			}
 			if (devices.Count > 0)
 			{
@@ -117,6 +150,7 @@ namespace ELK
 				entry.AddValue("index", devices[i].index.ToString());
 				entry.AddValue("name", devices[i].name);
 				entry.AddValue("label", devices[i].label);
+				entry.AddValue("date", devices[i].date.ToString(CultureInfo.InvariantCulture));
 			}
 		}
 
@@ -164,8 +198,8 @@ namespace ELK
 			return true;
 		}
 
-		/// <summary>First word of the device name, kept to the allowed characters, made unique; "JoyN" if nothing usable is left.</summary>
-		private static string DefaultLabel(string name, int index)
+		/// <summary>First word of the device name, kept to the allowed characters ("" if nothing usable).</summary>
+		private static string FirstWord(string name)
 		{
 			StringBuilder sb = new StringBuilder();
 			for (int i = 0; i < name.Length && sb.Length < MaxLabelLength; i++)
@@ -180,33 +214,85 @@ namespace ELK
 					continue;
 				sb.Append(c);
 			}
-			string label = sb.Length > 0 ? sb.ToString() : "Joy" + index;
-			if (ByLabel(label) == null)
+			return sb.ToString();
+		}
+
+		/// <summary>True if label is taken by a device other than exclude.</summary>
+		private static bool Taken(string label, Device exclude)
+		{
+			Device other = ByLabel(label);
+			return other != null && other != exclude;
+		}
+
+		/// <summary>First word of the device name, made unique (stem + 2, 3...); "JoyN" if nothing usable is left. exclude: a device whose own label does not count as taken.</summary>
+		private static string DefaultLabel(string name, int index, Device exclude)
+		{
+			string label = FirstWord(name);
+			if (label.Length == 0)
+				label = "Joy" + index;
+			if (!Taken(label, exclude))
 				return label;
 			string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
 			for (int n = 2; n < 100; n++)
 			{
 				string candidate = stem + n;
-				if (ByLabel(candidate) == null)
+				if (!Taken(candidate, exclude))
 					return candidate;
 			}
 			return "Joy" + index;
 		}
 
-		/// <summary>Renames a device's label and persists ELK.cfg. False (nothing written) if the label is invalid or taken by another device.</summary>
-		public static bool SetLabel(int index, string label)
+		/// <summary>Shared rule with KRILL for a label saved without a date: automatic if it is what DefaultLabel would give (the device itself excluded), its stem followed by digits, or Joy followed by digits.</summary>
+		private static bool LooksAutomatic(Device d)
+		{
+			string label = d.label;
+			if (label == DefaultLabel(d.name, d.index, d))
+				return true;
+			string word = FirstWord(d.name);
+			if (word.Length > 0)
+			{
+				if (label == word || HasDigitSuffix(label, word))
+					return true;
+				if (word.Length > MaxLabelLength - 1 && HasDigitSuffix(label, word.Substring(0, MaxLabelLength - 1)))
+					return true;
+			}
+			return HasDigitSuffix(label, "Joy");
+		}
+
+		private static bool HasDigitSuffix(string label, string stem)
+		{
+			if (label.Length <= stem.Length || !label.StartsWith(stem, StringComparison.Ordinal))
+				return false;
+			for (int i = stem.Length; i < label.Length; i++)
+			{
+				if (label[i] < '0' || label[i] > '9')
+					return false;
+			}
+			return true;
+		}
+
+		/// <summary>Renames a device's label with the given date, persists ELK.cfg and rewrites
+		/// hand-written "oldlabel.Bn" keys of the group files. Returns null on
+		/// success (or nothing to change), else why nothing was written.</summary>
+		public static string SetLabel(int index, string label, long date)
 		{
 			Device d = ByIndex(index);
-			if (d == null || !IsValidLabel(label))
-				return false;
-			Device other = ByLabel(label);
-			if (other != null && other != d)
-				return false;
+			if (d == null)
+				return "unknown joystick " + index;
+			if (!IsValidLabel(label))
+				return "'" + label + "' is not a valid label (1-" + MaxLabelLength + " ASCII characters, no spaces, '+' or '.')";
+			if (Taken(label, d))
+				return "'" + label + "' is already used by another joystick";
 			if (d.label == label)
-				return true;
+				return null;
+			string old = d.label;
 			d.label = label;
+			d.date = date;
+			Revision++;
 			ElkConfig.SaveDevices();
-			return true;
+			ElkLog.Info("[ELK] joystick " + index + " (" + d.name + ") renamed " + old + " -> " + label);
+			ElkConfig.RewriteLabelKeys(old);
+			return null;
 		}
 
 		/// <summary>Drops an entry: binds using its index fall back to that index taken literally.</summary>
@@ -216,6 +302,7 @@ namespace ELK
 			if (d == null)
 				return;
 			devices.Remove(d);
+			Revision++;
 			ElkConfig.SaveDevices();
 			ElkLog.Info("[ELK] joystick " + index + " (" + d.name + ") forgotten, Joystick" + index + " binds are literal again");
 		}
@@ -325,8 +412,10 @@ namespace ELK
 				d = new Device();
 				d.index = index;
 				d.name = name;
-				d.label = DefaultLabel(name, index);
+				d.label = DefaultLabel(name, index, null);
+				d.date = DateAutomatic;
 				devices.Add(d);
+				Revision++;
 				ElkConfig.SaveDevices();
 				ElkLog.Info("[ELK] joystick registered: Joystick" + index + " = " + name + " (" + d.label + "), now at " + k);
 			}
@@ -352,6 +441,20 @@ namespace ELK
 					return d.label + ".B" + ButtonOf(logical);
 			}
 			return logical.ToString();
+		}
+
+		/// <summary>True for any joystick button code, generic (JoystickButtonN, any joystick) or specific.</summary>
+		public static bool IsAnyButton(KeyCode code)
+		{
+			return (code >= KeyCode.JoystickButton0 && code <= KeyCode.JoystickButton19) || IsSpecificButton(code);
+		}
+
+		/// <summary>True if token is the "label.Bn" form of label (case-insensitive label), for rewriting hand-written keys.</summary>
+		public static bool IsLabelToken(string token, string label)
+		{
+			token = token.Trim();
+			int dot = token.IndexOf(".B", StringComparison.OrdinalIgnoreCase);
+			return dot > 0 && string.Equals(token.Substring(0, dot), label, StringComparison.OrdinalIgnoreCase);
 		}
 
 		/// <summary>Parses the "label.Bn" form of a bind token (case-insensitive label). False if the token is not of that form or the label is unknown.</summary>
