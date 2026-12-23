@@ -1,5 +1,8 @@
 ![ELK - Extended Logic Keys](https://rjoande.github.io/headers/elk.jpg)
 
+[![CKAN](https://img.shields.io/badge/CKAN-indexed-3fa34d?labelColor=1b2130)](https://github.com/KSP-CKAN/CKAN-meta/tree/master/ELK)
+[![Version](https://img.shields.io/github/v/release/Rjoande/ELK?include_prereleases&label=version&labelColor=1b2130&color=f2a541)](https://github.com/Rjoande/ELK/releases)
+
 A small KSP plugin that assigns configurable hotkeys to functions that don't have any: toggling stock *Brakes*, jumping to a specific SAS mode, and - when the mod is installed - the autopilot modes, holds and windows of **AtmosphereAutopilot**, **Approach Autopilot** (formerly AtmosphereApproach), **MechJeb2**, **NavUtilities** and **SCANsat**. Keys can be grouped into **key sets** that rotate with a single press, so the same keypad drives the stock SAS on a rocket and Cruise Flight on a plane. An optional in-game toolbar (Space Center only) lets you assign keys by pressing them, instead of hand-editing a config file.
 
 What changed in each release is in the [changelog](CHANGELOG.md); what is planned next is in the [roadmap](ROADMAP.md).
