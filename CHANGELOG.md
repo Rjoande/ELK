@@ -4,12 +4,17 @@
 
 ### Added
 - Key names window, opened from the ELK tab: your own names for keys and combinations, shown in the key column and in conflict warnings.
+- With KRILL installed, keys and controllers are named in KRILL and ELK shows those names; names already given in ELK move to KRILL.
+- Conflict warnings also show the KRILL keys bound to the same button.
 
 ### Changed
 - Joystick labels moved to the Key names window and are saved on Enter or when leaving the field, not at every character.
 
 ### Fixed
 - Renaming a joystick no longer breaks keys written by hand in the `label.Bn` form: they are rewritten with KeyCode names.
+
+### For modders
+- `ElkShared`: public static methods to read ELK's bound keys and key names and to ask which ELK keys fire with a combination, by reflection.
 
 ## v1.3.1
 

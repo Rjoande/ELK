@@ -80,6 +80,25 @@ namespace ELK
 			return true;
 		}
 
+		/// <summary>The same bind with every code where its device is right now (ElkJoysticks.Physical): for comparisons with physical keys of other mods. Null if empty or a code is on a device not connected.</summary>
+		public ElkBind ToPhysical()
+		{
+			if (IsNone)
+				return null;
+			ElkBind physical = new ElkBind();
+			physical.primary = ElkJoysticks.Physical(primary);
+			if (physical.primary == KeyCode.None)
+				return null;
+			for (int i = 0; i < modifiers.Count; i++)
+			{
+				KeyCode mod = ElkJoysticks.Physical(modifiers[i]);
+				if (mod == KeyCode.None)
+					return null;
+				physical.modifiers.Add(mod);
+			}
+			return physical;
+		}
+
 		/// <summary>Human-readable form for the toolbar UI, the log and conflict messages, e.g. "LeftShift+J" or "VKBsim.B10" for a joystick known by name.</summary>
 		public string Describe()
 		{

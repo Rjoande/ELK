@@ -185,17 +185,17 @@ namespace ELK
 			return null;
 		}
 
-		/// <summary>True while KRILL is installed: the names saved here are kept but neither shown nor changed.</summary>
+		/// <summary>True while KRILL is installed: keys are named in KRILL, ELK's names change only by ElkKrillBridge.ImportNames (Set refuses, the Key names window stays shut).</summary>
 		public static bool Frozen
 		{
 			get { return ElkKrillBridge.IsInstalled(); }
 		}
 
-		/// <summary>The player's name for a key, null if none (or removed, or Frozen).</summary>
+		/// <summary>The player's name for a key, null if none (or removed). With KRILL installed: the copy of KRILL's names from the last import.</summary>
 		public static string NameOf(string key)
 		{
 			Entry e;
-			if (Frozen || key == null || !entries.TryGetValue(key, out e) || e.name.Length == 0)
+			if (key == null || !entries.TryGetValue(key, out e) || e.name.Length == 0)
 				return null;
 			return e.name;
 		}
@@ -223,6 +223,37 @@ namespace ELK
 			ElkConfig.SaveInputNames();
 			ElkLog.Info("[ELK] key " + key.Replace(Separator, '+') + (name.Length == 0 ? " name removed" : " named '" + name + "'"));
 			return null;
+		}
+
+		/// <summary>Every saved entry, removals included (empty name), in cfg order: for ElkShared.ExportNames. Read-only use.</summary>
+		public static List<Entry> AllEntries()
+		{
+			List<Entry> list = new List<Entry>(order.Count);
+			for (int i = 0; i < order.Count; i++)
+			{
+				list.Add(entries[order[i]]);
+			}
+			return list;
+		}
+
+		/// <summary>Import of one entry received from KRILL (key in shared form, elements joined with Separator): applied only if its date is strictly newer than the local one (missing = oldest), saved with the received date, "" removes. Does not save the file: the caller saves once (SaveInputNames). Returns true if applied.</summary>
+		public static bool Apply(string key, string name, long date)
+		{
+			string canonical = (key == null) ? null : Canonical(key.Split(Separator));
+			if (canonical == null || date < 0)
+				return false;
+			name = (name == null) ? "" : name.Trim();
+			if (name.Length > 0 && WhyInvalid(name) != null)
+			{
+				Debug.LogWarning("[ELK] name from KRILL for " + canonical.Replace(Separator, '+') + " ignored: " + WhyInvalid(name));
+				return false;
+			}
+			Entry e;
+			if (entries.TryGetValue(canonical, out e) && date <= e.date)
+				return false;
+			Put(canonical, name, date);
+			Revision++;
+			return true;
 		}
 
 		// ---- display ---------------------------------------------------

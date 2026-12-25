@@ -4,10 +4,6 @@ Planned changes. Nothing here is a promise: order and scope may change.
 
 ## Next
 
-### Added
-- Key names and controller labels are shared with KRILL when both mods are installed.
-- Conflict warnings also show the KRILL keys bound to the same button.
-
 ### Changed
 - ELK windows scroll and can be resized in height.
 - AtmosphereAutopilot heading, altitude, vertical speed and speed keys repeat while held.

@@ -41,6 +41,10 @@ namespace ELK
 		{
 			if (instance != null)
 				return;
+			// KRILL's names copied into ELK.cfg first, so the window shows
+			// renames done in KRILL since the last import.
+			if (ElkKrillBridge.IsInstalled())
+				ElkKrillBridge.ImportNames("window opened");
 			GameObject go = new GameObject("ElkWindow");
 			instance = go.AddComponent<ElkWindow>();
 			instance.StartMeasuring();
@@ -321,26 +325,24 @@ namespace ELK
 
 		// ELK tab: opens the "Key names" window (joysticks known by name and
 		// the player's names of keys), kept apart so its list never sets the
-		// height of every tab. With KRILL installed the names are frozen and
-		// the button imports them from KRILL instead.
+		// height of every tab. With KRILL installed renaming is done there:
+		// a line says where and when ELK's copy of the names is refreshed.
 		private void DrawNamesButton()
 		{
 			GUI.enabled = !ElkCapture.IsCapturing;
 			GUILayout.BeginHorizontal();
 			if (ElkInputNames.Frozen)
 			{
-				if (GUILayout.Button("Import key names from KRILL", GUILayout.Width(200)))
-				{
-					ElkKrillBridge.ImportNames();
-				}
-				GUILayout.Label("KRILL is installed: key names and joystick labels come from it.");
+				GUILayout.Label("Keys and joysticks are named in KRILL's window, also in the Space Center. Names here update when this window opens or the scene changes.");
 			}
-			else if (GUILayout.Button(ElkNamesWindow.IsOpen ? "Close key names" : "Key names...", GUILayout.Width(150)))
+			else
 			{
-				ElkNamesWindow.Toggle();
-			}
-			if (!ElkInputNames.Frozen)
+				if (GUILayout.Button(ElkNamesWindow.IsOpen ? "Close key names" : "Key names...", GUILayout.Width(150)))
+				{
+					ElkNamesWindow.Toggle();
+				}
 				GUILayout.Label("Joysticks known by name, your names for keys.");
+			}
 			GUILayout.EndHorizontal();
 			GUI.enabled = true;
 			GUILayout.Space(6);

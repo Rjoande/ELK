@@ -242,44 +242,77 @@ namespace ELK
 			return "Joy" + index;
 		}
 
-		/// <summary>Label shown for a device: its saved label, or, while the names are frozen (KRILL installed), the automatic one; the saved label is kept and still read in hand-written "label.Bn" keys.</summary>
+		/// <summary>Label shown for a device: its saved label (with KRILL installed, KRILL's label from the last import, or ELK's own for a device KRILL does not know).</summary>
 		public static string ShownLabel(Device d)
 		{
-			if (!ElkInputNames.Frozen)
-				return d.label;
-			return AutomaticLabel(d);
+			return d.label;
 		}
 
-		/// <summary>First word of the device name ("Joy" + index if none), made unique among the automatic labels of the devices before it in the list (stem + 2, 3...).</summary>
-		private static string AutomaticLabel(Device target)
+		/// <summary>Import of KRILL's labels: entries {device name, label, date}. An entry applies when its device is known here (never registered), its label is valid and its date strictly newer than the local one. Uniqueness is judged on the final state, so a swap done in KRILL comes through in one import; entries that would still clash are dropped with a log line. Saves ELK.cfg once and rewrites hand-written "oldlabel.Bn" keys. Returns how many entries were applied.</summary>
+		public static int ImportLabels(List<string[]> received)
 		{
-			List<string> used = new List<string>();
-			for (int i = 0; i < devices.Count; i++)
+			Dictionary<Device, string[]> proposed = new Dictionary<Device, string[]>();
+			for (int i = 0; i < received.Count; i++)
 			{
-				Device d = devices[i];
-				string label = FirstWord(d.name);
-				if (label.Length == 0)
-					label = "Joy" + d.index;
-				string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
-				for (int n = 2; n < 100 && ContainsIgnoreCase(used, label); n++)
+				string name = received[i][0] == null ? "" : received[i][0].Trim();
+				string label = received[i][1];
+				long date;
+				Device d = ByName(name);
+				if (d == null || !long.TryParse(received[i][2], NumberStyles.Integer, CultureInfo.InvariantCulture, out date) || date <= d.date)
+					continue;
+				if (!IsValidLabel(label))
 				{
-					label = stem + n;
+					Debug.LogWarning("[ELK] label '" + label + "' from KRILL for " + name + " ignored: not a valid label");
+					continue;
 				}
-				if (d == target)
-					return label;
-				used.Add(label);
+				proposed[d] = new string[] { label, date.ToString(CultureInfo.InvariantCulture) };
 			}
-			return target.label;
-		}
-
-		private static bool ContainsIgnoreCase(List<string> list, string value)
-		{
-			for (int i = 0; i < list.Count; i++)
+			// Drop proposals that clash in the final state until none does:
+			// only proposals are dropped, and current labels never clash.
+			bool dropped = true;
+			while (dropped && proposed.Count > 0)
 			{
-				if (string.Equals(list[i], value, StringComparison.OrdinalIgnoreCase))
-					return true;
+				dropped = false;
+				foreach (KeyValuePair<Device, string[]> kv in proposed)
+				{
+					for (int i = 0; i < devices.Count; i++)
+					{
+						Device other = devices[i];
+						if (other == kv.Key)
+							continue;
+						string otherLabel = proposed.ContainsKey(other) ? proposed[other][0] : other.label;
+						if (string.Equals(otherLabel, kv.Value[0], StringComparison.OrdinalIgnoreCase))
+						{
+							Debug.LogWarning("[ELK] label '" + kv.Value[0] + "' from KRILL for " + kv.Key.name + " ignored: used by " + other.name);
+							proposed.Remove(kv.Key);
+							dropped = true;
+							break;
+						}
+					}
+					if (dropped)
+						break;
+				}
 			}
-			return false;
+			if (proposed.Count == 0)
+				return 0;
+			List<string> oldLabels = new List<string>();
+			foreach (KeyValuePair<Device, string[]> kv in proposed)
+			{
+				if (kv.Key.label != kv.Value[0])
+				{
+					oldLabels.Add(kv.Key.label);
+					ElkLog.Info("[ELK] joystick " + kv.Key.index + " (" + kv.Key.name + ") label " + kv.Key.label + " -> " + kv.Value[0] + " (from KRILL)");
+				}
+				kv.Key.label = kv.Value[0];
+				kv.Key.date = long.Parse(kv.Value[1], CultureInfo.InvariantCulture);
+			}
+			Revision++;
+			ElkConfig.SaveDevices();
+			for (int i = 0; i < oldLabels.Count; i++)
+			{
+				ElkConfig.RewriteLabelKeys(oldLabels[i]);
+			}
+			return proposed.Count;
 		}
 
 		/// <summary>Shared rule with KRILL for a label saved without a date: automatic if it is what DefaultLabel would give (the device itself excluded), its stem followed by digits, or Joy followed by digits.</summary>

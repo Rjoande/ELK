@@ -13,6 +13,9 @@ namespace ELK
 		public void Start()
 		{
 			ToolbarControl.RegisterMod(ElkToolbarApp.MODID, ElkToolbarApp.MODNAME);
+			// Once per session (this addon runs once): scene-exit and quit
+			// imports of KRILL's names.
+			ElkKrillBridge.Subscribe();
 		}
 	}
 

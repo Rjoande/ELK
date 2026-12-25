@@ -29,6 +29,7 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  "%~dp0ElkInputNames.cs" ^
  "%~dp0ElkCapture.cs" ^
  "%~dp0ElkConflicts.cs" ^
+ "%~dp0ElkShared.cs" ^
  "%~dp0ElkConfig.cs" ^
  "%~dp0ElkSlots.cs" ^
  "%~dp0ElkNodes.cs" ^
