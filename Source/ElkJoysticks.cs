@@ -242,6 +242,46 @@ namespace ELK
 			return "Joy" + index;
 		}
 
+		/// <summary>Label shown for a device: its saved label, or, while the names are frozen (KRILL installed), the automatic one; the saved label is kept and still read in hand-written "label.Bn" keys.</summary>
+		public static string ShownLabel(Device d)
+		{
+			if (!ElkInputNames.Frozen)
+				return d.label;
+			return AutomaticLabel(d);
+		}
+
+		/// <summary>First word of the device name ("Joy" + index if none), made unique among the automatic labels of the devices before it in the list (stem + 2, 3...).</summary>
+		private static string AutomaticLabel(Device target)
+		{
+			List<string> used = new List<string>();
+			for (int i = 0; i < devices.Count; i++)
+			{
+				Device d = devices[i];
+				string label = FirstWord(d.name);
+				if (label.Length == 0)
+					label = "Joy" + d.index;
+				string stem = label.Length > MaxLabelLength - 1 ? label.Substring(0, MaxLabelLength - 1) : label;
+				for (int n = 2; n < 100 && ContainsIgnoreCase(used, label); n++)
+				{
+					label = stem + n;
+				}
+				if (d == target)
+					return label;
+				used.Add(label);
+			}
+			return target.label;
+		}
+
+		private static bool ContainsIgnoreCase(List<string> list, string value)
+		{
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (string.Equals(list[i], value, StringComparison.OrdinalIgnoreCase))
+					return true;
+			}
+			return false;
+		}
+
 		/// <summary>Shared rule with KRILL for a label saved without a date: automatic if it is what DefaultLabel would give (the device itself excluded), its stem followed by digits, or Joy followed by digits.</summary>
 		private static bool LooksAutomatic(Device d)
 		{
@@ -276,6 +316,8 @@ namespace ELK
 		/// success (or nothing to change), else why nothing was written.</summary>
 		public static string SetLabel(int index, string label, long date)
 		{
+			if (ElkInputNames.Frozen)
+				return "joystick labels come from KRILL while it is installed";
 			Device d = ByIndex(index);
 			if (d == null)
 				return "unknown joystick " + index;
@@ -374,7 +416,7 @@ namespace ELK
 			if (now == 0)
 			{
 				if (warnedMissing.Add(d.name))
-					Debug.LogWarning("[ELK] joystick " + d.name + " (" + d.label + ") is not connected: its hotkeys are inert");
+					Debug.LogWarning("[ELK] joystick " + d.name + " (" + ShownLabel(d) + ") is not connected: its hotkeys are inert");
 				return KeyCode.None;
 			}
 			warnedMissing.Remove(d.name);
@@ -438,7 +480,7 @@ namespace ELK
 			{
 				Device d = ByIndex(JoystickOf(logical));
 				if (d != null)
-					return d.label + ".B" + ButtonOf(logical);
+					return ShownLabel(d) + ".B" + ButtonOf(logical);
 			}
 			return logical.ToString();
 		}

@@ -185,11 +185,17 @@ namespace ELK
 			return null;
 		}
 
-		/// <summary>The player's name for a key, null if none (or removed).</summary>
+		/// <summary>True while KRILL is installed: the names saved here are kept but neither shown nor changed.</summary>
+		public static bool Frozen
+		{
+			get { return ElkKrillBridge.IsInstalled(); }
+		}
+
+		/// <summary>The player's name for a key, null if none (or removed, or Frozen).</summary>
 		public static string NameOf(string key)
 		{
 			Entry e;
-			if (key == null || !entries.TryGetValue(key, out e) || e.name.Length == 0)
+			if (Frozen || key == null || !entries.TryGetValue(key, out e) || e.name.Length == 0)
 				return null;
 			return e.name;
 		}
@@ -197,6 +203,8 @@ namespace ELK
 		/// <summary>Names (or removes, with "") a key as the player's change of now and saves ELK.cfg. Returns null on success or nothing to change, else why nothing was written.</summary>
 		public static string Set(string key, string name)
 		{
+			if (Frozen)
+				return "key names come from KRILL while it is installed";
 			if (key == null)
 				return "this key cannot be named (joystick known by number only)";
 			name = (name == null) ? "" : name.Trim();

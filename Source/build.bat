@@ -43,6 +43,7 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  "%~dp0Bridges\ElkAaKeys.cs" ^
  "%~dp0Bridges\ElkAaBridge.cs" ^
  "%~dp0Bridges\ElkMjBridge.cs" ^
+ "%~dp0Bridges\ElkKrillBridge.cs" ^
  "%~dp0ElkAddon.cs" ^
  "%~dp0ElkToolbarApp.cs" ^
  "%~dp0ElkWindow.cs" ^

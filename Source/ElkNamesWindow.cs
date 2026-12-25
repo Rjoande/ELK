@@ -21,7 +21,8 @@ namespace ELK
 
 		private const float KeyWidth = 175f;
 		private const float NameWidth = 160f;
-		private const float UsedByWidth = 215f;
+		private const float UsedByWidth = 195f;
+		private const float DeviceNameWidth = 300f;
 
 		// Edit buffers by control name; a control without a buffer shows the
 		// saved value. Dropped whenever the saved data changes underneath.
@@ -51,9 +52,10 @@ namespace ELK
 			get { return instance != null; }
 		}
 
+		/// <summary>Does nothing while KRILL is installed: the names are frozen.</summary>
 		public static void Open()
 		{
-			if (instance != null)
+			if (instance != null || ElkInputNames.Frozen)
 				return;
 			GameObject go = new GameObject("ElkNamesWindow");
 			instance = go.AddComponent<ElkNamesWindow>();
@@ -111,9 +113,12 @@ namespace ELK
 
 		public void OnGUI()
 		{
-			// Height 0: GUILayout.Window takes the rect's height as a minimum,
-			// so the window fits its contents every frame.
-			windowRect.height = 0;
+			// Height 0 in the Layout event only: GUILayout.Window takes the
+			// rect's height as a minimum, so the window fits its contents every
+			// frame, while the other events (mouse, Repaint) keep the height
+			// Layout computed instead of a zero-height rect.
+			if (Event.current.type == EventType.Layout)
+				windowRect.height = 0;
 			windowRect = GUILayout.Window(GetInstanceID(), windowRect, DrawWindow, "ELK - Key names");
 		}
 
@@ -134,7 +139,9 @@ namespace ELK
 
 			GUILayout.BeginVertical(GUILayout.Width(575));
 			GUI.enabled = !ElkCapture.IsCapturing;
-			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(Mathf.Min(wanted, MaxScrollHeight)));
+			// No horizontal scrollbar: the rows are sized to fit next to the
+			// vertical one.
+			scroll = GUILayout.BeginScrollView(scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Height(Mathf.Min(wanted, MaxScrollHeight)));
 			DrawDevices(devices);
 			GUILayout.Space(8);
 			DrawKeys(rows);
@@ -155,6 +162,15 @@ namespace ELK
 			if (GUILayout.Button("Close"))
 			{
 				Close();
+			}
+
+			// A click inside the window that no control used (empty space)
+			// leaves the field: IMGUI keeps keyboard focus there otherwise, and
+			// TrackFocus would never see the field lose it. Not used here, so
+			// DragWindow still gets it.
+			if (Event.current.type == EventType.MouseDown && IsOurs(GUI.GetNameOfFocusedControl()))
+			{
+				GUIUtility.keyboardControl = 0;
 			}
 
 			TrackFocus();
@@ -269,7 +285,7 @@ namespace ELK
 				GUILayout.BeginHorizontal();
 				Field(DevicePrefix + index, d.label, ElkJoysticks.MaxLabelLength, 85f, null,
 					delegate(string text) { return ElkJoysticks.SetLabel(index, text.Trim(), DateTime.UtcNow.Ticks); });
-				GUILayout.Label("Joystick" + d.index + " = " + d.name, GUILayout.Width(330));
+				GUILayout.Label("Joystick" + d.index + " = " + d.name, GUILayout.Width(DeviceNameWidth));
 				GUILayout.Label(ElkJoysticks.Status(d), GUILayout.Width(95));
 				if (GUILayout.Button("Forget", GUILayout.Width(55)))
 				{
