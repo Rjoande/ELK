@@ -8,10 +8,15 @@
 - Conflict warnings also show the KRILL keys bound to the same button.
 
 ### Changed
+- Toolbar icons are now licensed CC BY-SA 4.0; code, configs and documentation stay MIT.
 - Joystick labels moved to the Key names window and are saved on Enter or when leaving the field, not at every character.
 
 ### Fixed
+- The download now includes the MIT license text, in `GameData/ELK/LICENSE.txt`.
 - Renaming a joystick no longer breaks keys written by hand in the `label.Bn` form: they are rewritten with KeyCode names.
+
+### Removed
+- NumPad preset and its picture: a short text example for the SAS keys, `examples/numpad-sas.cfg`, stays on the project page.
 
 ### For modders
 - `ElkShared`: public static methods to read ELK's bound keys and key names and to ask which ELK keys fire with a combination, by reflection.

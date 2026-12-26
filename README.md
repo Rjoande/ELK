@@ -159,7 +159,7 @@ An SAS mode key that selects a mode also brings the navball back when it is hidd
 
 ## Configuration
 
-All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg`, `ELK_Squad.cfg` and `ELK_Maneuver.cfg` ship with the mod (and are recreated if missing); each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted.
+All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg`, `ELK_Squad.cfg` and `ELK_Maneuver.cfg` ship with the mod (and are recreated if missing); each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted. For a quick start, [`examples/numpad-sas.cfg`](examples/numpad-sas.cfg) puts every SAS mode on the numeric keypad, laid out like the navball.
 
 `ELK.cfg` - global options:
 
@@ -282,7 +282,13 @@ Please reproduce the problem in a fresh game session first, then quit KSP before
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+| Material | License | Author |
+|---|---|---|
+| Code, configs, documentation | MIT - see [LICENSE](LICENSE) | Rjoande |
+| Toolbar icons (`GameData/ELK/Textures/`) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
+| Images in `assets/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
+
+The download carries the license texts in `GameData/ELK/LICENSE.txt` and `GameData/ELK/Textures/LICENSE.txt`.
 
 ## Credits
 
