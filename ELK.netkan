@@ -9,7 +9,6 @@ x_netkan_version_edit: '^[vV]?(?<version>.+)$'
 x_netkan_github:
   prereleases: false
 license:
-  - MIT
   - CC-BY-SA-4.0
 resources:
   homepage: https://forum.kerbalspaceprogram.com/topic/231826-112x-elk-extended-logic-keys/
