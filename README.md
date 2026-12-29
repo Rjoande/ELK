@@ -1,8 +1,11 @@
-# ELK - Extended Logic Keys
+![ELK - Extended Logic Keys](https://rjoande.github.io/headers/elk.jpg)
 
-![](assets/Elk2.jpg)
+[![CKAN](https://img.shields.io/badge/CKAN-indexed-3fa34d?labelColor=1b2130)](https://github.com/KSP-CKAN/CKAN-meta/tree/master/ELK)
+[![Version](https://img.shields.io/github/v/release/Rjoande/ELK?include_prereleases&label=version&labelColor=1b2130&color=f2a541)](https://github.com/Rjoande/ELK/releases)
 
 A small KSP plugin that assigns configurable hotkeys to functions that don't have any: toggling stock *Brakes*, jumping to a specific SAS mode, and - when the mod is installed - the autopilot modes, holds and windows of **AtmosphereAutopilot**, **Approach Autopilot** (formerly AtmosphereApproach), **MechJeb2**, **NavUtilities** and **SCANsat**. Keys can be grouped into **key sets** that rotate with a single press, so the same keypad drives the stock SAS on a rocket and Cruise Flight on a plane. An optional in-game toolbar (Space Center only) lets you assign keys by pressing them, instead of hand-editing a config file.
+
+What changed in each release is in the [changelog](CHANGELOG.md); what is planned next is in the [roadmap](ROADMAP.md).
 
 ## The problem
 
@@ -41,9 +44,9 @@ Every key ships **empty**. This is deliberate: ELK never picks a default for you
 | `BRAKES_TOGGLE` | Brakes on/off (a real parking brake). |
 | `GEAR_DOWN`, `GEAR_UP` | Gear down / up, like clicking the GEAR button of the flight UI into that state - stock `G` only toggles. Already in that state: nothing, unless `gear_resync` (default off, checkbox in the Squad tab) resends the command, which also fixes a leg moved from its right-click menu. |
 | `LIGHTS_ON`, `LIGHTS_OFF` | Lights on / off, the same way (stock `U` only toggles), with `lights_resync` (default off) for a lamp switched from its menu; on EVA, the helmet lamp too. |
+| `SAS_STABILITY`, `SAS_PROGRADE`, `SAS_RETROGRADE`, `SAS_NORMAL`, `SAS_ANTINORMAL`, `SAS_RADIAL_IN`, `SAS_RADIAL_OUT`, `SAS_TARGET`, `SAS_ANTITARGET`, `SAS_MANEUVER` | Select that SAS mode; switches SAS on first if needed (`sas_autoengage`). Does nothing when the mode isn't available (no node, no target) - checked before SAS is engaged. Radial in/out follow the navball markers. |
 
 The resync options resend the command to *every* action in the group. Gear, lights and any part whose action follows on/off stay in line, but a part whose action does not (a one-way Extend/Retract, some toggles) flips on every resend: with the option on, keep such parts out of the Gear / Lights groups.
-| `SAS_STABILITY`, `SAS_PROGRADE`, `SAS_RETROGRADE`, `SAS_NORMAL`, `SAS_ANTINORMAL`, `SAS_RADIAL_IN`, `SAS_RADIAL_OUT`, `SAS_TARGET`, `SAS_ANTITARGET`, `SAS_MANEUVER` | Select that SAS mode; switches SAS on first if needed (`sas_autoengage`). Does nothing when the mode isn't available (no node, no target) - checked before SAS is engaged. Radial in/out follow the navball markers. |
 
 **Maneuver tab** - `ELK_Maneuver.cfg`
 
@@ -156,7 +159,7 @@ An SAS mode key that selects a mode also brings the navball back when it is hidd
 
 ## Configuration
 
-All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg`, `ELK_Squad.cfg` and `ELK_Maneuver.cfg` ship with the mod (and are recreated if missing); each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted.
+All files live in `PluginData/` and are re-read every time you enter Flight or the Space Center (no restart needed). `ELK.cfg`, `ELK_Squad.cfg` and `ELK_Maneuver.cfg` ship with the mod (and are recreated if missing); each `ELK_<Mod>.cfg` is created, with every key empty, the first time ELK runs with that mod installed, and never deleted. For a quick start, [`examples/numpad-sas.cfg`](examples/numpad-sas.cfg) puts every SAS mode on the numeric keypad, laid out like the navball.
 
 `ELK.cfg` - global options:
 
@@ -173,6 +176,7 @@ ELK
 	SET_NEXT { key = }
 	SET_PREV { key = }
 	DEVICES { }              // joysticks known by name, written by ELK (see Key format)
+	INPUT_NAMES { }          // your names for keys, written by ELK (see Key format)
 }
 ```
 
@@ -210,17 +214,13 @@ Tab options: `sas_autoengage`, `sas_navball`, `gear_resync`, `lights_resync` (Sq
 
 `sas_autoengage = true` (the default) means an SAS mode key pressed while SAS is *off* switches SAS on and selects that mode in one press, exactly as if you had pressed the stock SAS key (<kbd>T</kbd>) first. Set it to `false` and the SAS keys only ever change mode while SAS is already on. Either way a mode key still does nothing when the mode itself isn't available (*Maneuver* with no node planned, *Target* with nothing targeted): ELK checks that before engaging anything, so a dead key press can't leave you with SAS switched on behind your back.
 
-**Key format**: optional modifiers separated by `+`, then the main key, all literal `UnityEngine.KeyCode` names - e.g. `Y`, `LeftAlt+Y`, `LeftControl+LeftShift+G`. A key captured through the toolbar is written back in this exact format, so both ways of setting a key stay compatible. **Joystick buttons** follow the device, not its number: Windows hands out joystick numbers in a different order from one launch to the next, so a captured button (`Joystick1Button10` in the file) is tied to the device's name in the `DEVICES` node and fires on that device wherever it sits; a device that isn't connected simply does nothing. Each device gets a short label, editable in the ELK tab (which also shows where each known device is right now and lets you forget one), and the window shows such a key as `VKBsim.B10` - a form the cfg accepts too.
+**Key format**: optional modifiers separated by `+`, then the main key, all literal `UnityEngine.KeyCode` names - e.g. `Y`, `LeftAlt+Y`, `LeftControl+LeftShift+G`. A key captured through the toolbar is written back in this exact format, so both ways of setting a key stay compatible. **Joystick buttons** follow the device, not its number: Windows hands out joystick numbers in a different order from one launch to the next, so a captured button (`Joystick1Button10` in the file) is tied to the device's name in the `DEVICES` node and fires on that device wherever it sits; a device that isn't connected simply does nothing. Each device gets a short label, editable in the **Key names** window (button in the ELK tab, which also shows where each known device is right now and lets you forget one), and the window shows such a key as `VKBsim.B10` - a form the cfg accepts too. Renaming a device rewrites the keys written in that form. The same window lets you give any key or combination your own name (up to 20 characters, e.g. `LeftShift+F7` -> `Lasers`): the key column and the conflict warnings show it instead of the key, and `KSP.log` keeps the real key. A combination without a name of its own is shown with the names of its keys (`LeftShift+Lasers`); names live in the `INPUT_NAMES` node of `ELK.cfg`. **With [KRILL](https://github.com/Rjoande/KRILL) 0.4.0 or later installed**, keys and joysticks are named in KRILL's window (available in the Space Center too) and the Key names window stays closed: ELK copies KRILL's names into `ELK.cfg` when its window opens, when you leave a scene and when the game quits, and shows that copy, so a rename done in KRILL appears in ELK the next time you open its window or change scene. Names you had already given in ELK move to KRILL, and removing KRILL keeps every name. An older KRILL has no window for naming keys, yet still keeps this one closed: update it.
 
 ### Toolbar
 
-Space Center scene only: ELK's hotkeys are global player bindings with nothing vessel, part, or flight-specific about them, so the button doesn't clutter Flight/VAB/SPH/Tracking Station. One tab per installed mod (hidden otherwise, with a `Not installed:` line), each with a `hotkeys` checkbox and its options. Click **Capture** next to a function, then press the key (or combo) you want: it is bound the instant you press it. **Clear** removes a binding, so does pressing <kbd>Delete</kbd> while a capture is in progress. <kbd>Esc</kbd> cancels a capture without changing anything. A non-blocking warning appears under a row if the key you just picked is also used by another ELK slot that can be active at the same time, by a stock keybinding, or by a native hotkey of AtmosphereAutopilot (see below for why that warning matters). It's advisory only.
+Space Center scene only: ELK's hotkeys are global player bindings with nothing vessel, part, or flight-specific about them, so the button doesn't clutter Flight/VAB/SPH/Tracking Station. One tab per installed mod (hidden otherwise, with a `Not installed:` line), each with a `hotkeys` checkbox and its options. Click **Capture** next to a function, then press the key (or combo) you want: it is bound the instant you press it. **Clear** removes a binding, so does pressing <kbd>Delete</kbd> while a capture is in progress. <kbd>Esc</kbd> cancels a capture without changing anything. A non-blocking warning appears under a row if the key you just picked is also used by another ELK slot that can be active at the same time, by a KRILL binding (when KRILL is installed), by a stock keybinding, or by a native hotkey of AtmosphereAutopilot (see below for why that warning matters). It's advisory only.
 
 The AtmosphereAutopilot tab also has **Import from AA** (moves AA's own hotkeys into the matching ELK slots and clears them in AA, so nothing fires twice), **Export to AA** (the reverse, for keys without modifiers) and **Restore AA keys** (puts back the snapshot ELK takes of AA's keys before its first change, `GameData/AtmosphereAutopilot/ELK_AtmosphereAutopilot_default-backup.txt`). These are the only times ELK writes another mod's file, and only on your click. The MechJeb2 tab has **Copy from SAS** / **Copy to SAS**, which mirror the 10 stock SAS keys onto the matching SmartASS slots or back without clearing the source: with key sets, both can live on the same keys.
-
-### Presets
-
-A "preset" is one or more per-tab cfg files with the keys already filled in; `ELK.cfg` stays yours. You can find a selection in [`Presets/`](Presets/), with its own README on making and installing them. To use one, close KSP, replace the matching file(s) in `GameData/ELK/PluginData/`, and relaunch.
 
 ## Why not bind Brakes to `B`
 
@@ -242,7 +242,7 @@ Built and tested against KSP 1.12.5. No mod dependency for the hotkeys; the tool
 
 - **Joystick buttons** are bound by device name, and the matching of names to Unity's joystick numbers has only been verified on Windows. If a bound button stops firing after replugging or relaunching, rebind it and attach your `Player.log` to the report (Linux: `~/.config/unity3d/Squad/Kerbal Space Program/Player.log`; macOS: `~/Library/Logs/Squad/Kerbal Space Program/Player.log`).
 - A controller or panel that relies on a Windows-only vendor driver for its buttons may not be seen by Unity at all on other systems; ELK can only bind what the game sees as a key or joystick button.
-- **macOS:** `Command` works as a modifier, but some combinations (`Cmd+Q`, `Cmd+H`, `Cmd+Tab`...) are taken by the system before KSP sees them; F-keys may need `Fn`, and keyboards without a numeric keypad can't use the `NumPad` preset.
+- **macOS:** `Command` works as a modifier, but some combinations (`Cmd+Q`, `Cmd+H`, `Cmd+Tab`...) are taken by the system before KSP sees them; F-keys may need `Fn`, and keyboards without a numeric keypad can't use the numeric keypad example.
 
 ## Contributing
 
@@ -278,7 +278,16 @@ Please reproduce the problem in a fresh game session first, then quit KSP before
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+| Material | License | Author |
+|---|---|---|
+| Code, configs, documentation | MIT - see [LICENSE](LICENSE) | Rjoande |
+| Toolbar icons (`GameData/ELK/Textures/`) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
+| Images in `assets/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
+| Screenshots in `docs/images/` (mod windows only, not the game graphics) | [CC BY-SA 4.0](docs/images/LICENSE.txt) | Rjoande |
+
+The download carries the license texts in `GameData/ELK/LICENSE.txt` and `GameData/ELK/Textures/LICENSE.txt`.
+
+Kerbal Space Program, the Kerbals and all related characters, names, marks and settings belong to their respective owners. They appear here as fan content and are not covered by this license. This project is not affiliated with or endorsed by the owners of Kerbal Space Program.
 
 ## Credits
 

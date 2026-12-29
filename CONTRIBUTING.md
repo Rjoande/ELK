@@ -24,6 +24,16 @@ new ElkSlot("MOD_SLOT_ID", "Mod: label", ElkModBridge.Action, ElkGroups.Mod, Elk
 
 A slot for another mod goes through a static bridge in `Source/Bridges/` that reaches the mod **by reflection only**: ELK references no third-party DLL at compile time, bundles none, and copies no code (AtmosphereAutopilot, AtmosphereApproach and MechJeb2 are GPL-3; ELK stays MIT). The bridge resolves the mod's members lazily on the first press, logs how many it found, and turns each missing member into a no-op rather than an exception. A new mod also means a new `ElkGroup` entry (tab label, cfg file name, probe, optional conflict scanner and option defaults) - the cfg file is then created automatically when ELK first runs with that mod installed.
 
+### Reading ELK from another mod
+
+`ELK.ElkShared` (assembly `ELK`) is a public static class meant to be called by reflection, with common types only, so no compile-time reference is needed:
+
+- `List<string> DescribeBindsOn(KeyCode primary, KeyCode[] modifiers)`: ELK slots that can fire with this combination of physical codes, as ready labels (`ELK 'SAS_PROGRADE' (LeftAlt+Y)`).
+- `List<string[]> ExportBinds()`: every slot with a bind, as `{key, use}`, the key in the shared form described below.
+- `List<string[]> ExportNames()`: ELK's saved names, as `{type, key, name, date}`; `device` entries carry joystick labels, `input` entries key names (empty name = removed), date in UTC ticks.
+
+Shared key form: one element per key, modifiers first sorted ordinally, primary last, joined with `\n`; a key is its `KeyCode` name, a joystick button `B<n>@<device name>` (0-based `n`). Every method loads ELK's data if needed, never calls another mod and returns an empty list on error. Signatures stay as they are once released; methods may be added.
+
 ## Checklist for a slot PR
 
 - [ ] One new entry in `ElkSlots.cs`, following the pattern above.

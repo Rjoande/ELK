@@ -41,6 +41,10 @@ namespace ELK
 		{
 			if (instance != null)
 				return;
+			// KRILL's names copied into ELK.cfg first, so the window shows
+			// renames done in KRILL since the last import.
+			if (ElkKrillBridge.IsInstalled())
+				ElkKrillBridge.ImportNames("window opened");
 			GameObject go = new GameObject("ElkWindow");
 			instance = go.AddComponent<ElkWindow>();
 			instance.StartMeasuring();
@@ -90,6 +94,7 @@ namespace ELK
 				instance = null;
 			}
 			ElkCapture.ForceCancel();
+			ElkNamesWindow.Close();
 			if (OnClosed != null)
 			{
 				OnClosed();
@@ -118,7 +123,7 @@ namespace ELK
 
 			if (!AnyBoundIn(activeGroupId))
 			{
-				GUILayout.Label("No hotkeys configured yet. Click Capture or install a preset.");
+				GUILayout.Label("No hotkeys configured yet. Click Capture next to a function, then press the key.");
 			}
 
 			if (ElkCapture.IsCapturing)
@@ -129,7 +134,7 @@ namespace ELK
 			if (activeGroupId == ElkGroups.Global)
 			{
 				DrawSetsOptions();
-				DrawDevices();
+				DrawNamesButton();
 			}
 			else if (activeGroupId == ElkGroups.Squad)
 			{
@@ -318,47 +323,27 @@ namespace ELK
 			GUILayout.Space(6);
 		}
 
-		// ELK tab: joysticks known by name (DEVICES node): editable label,
-		// full name, current position, Forget.
-		private readonly Dictionary<int, string> deviceLabelText = new Dictionary<int, string>();
-
-		private void DrawDevices()
+		// ELK tab: opens the "Key names" window (joysticks known by name and
+		// the player's names of keys), kept apart so its list never sets the
+		// height of every tab. With KRILL installed renaming is done there:
+		// a line says where and when ELK's copy of the names is refreshed.
+		private void DrawNamesButton()
 		{
-			List<ElkJoysticks.Device> devices = ElkJoysticks.Devices;
-			if (devices.Count == 0)
-				return;
 			GUI.enabled = !ElkCapture.IsCapturing;
-			GUILayout.Label("Joysticks known by name (a captured joystick button follows its device, not its number):");
-			int forget = 0;
-			for (int i = 0; i < devices.Count; i++)
+			GUILayout.BeginHorizontal();
+			if (ElkInputNames.Frozen)
 			{
-				ElkJoysticks.Device d = devices[i];
-				string text;
-				if (!deviceLabelText.TryGetValue(d.index, out text))
-				{
-					text = d.label;
-					deviceLabelText[d.index] = text;
-				}
-				GUILayout.BeginHorizontal();
-				string edited = GUILayout.TextField(text, ElkJoysticks.MaxLabelLength, GUILayout.Width(85));
-				if (edited != text)
-				{
-					deviceLabelText[d.index] = edited;
-					ElkJoysticks.SetLabel(d.index, edited);
-				}
-				GUILayout.Label("Joystick" + d.index + " = " + d.name, GUILayout.Width(330));
-				GUILayout.Label(ElkJoysticks.Status(d), GUILayout.Width(100));
-				if (GUILayout.Button("Forget", GUILayout.Width(60)))
-				{
-					forget = d.index;
-				}
-				GUILayout.EndHorizontal();
+				GUILayout.Label("Keys and joysticks are named in KRILL's window, also in the Space Center. Names here update when this window opens or the scene changes.");
 			}
-			if (forget != 0)
+			else
 			{
-				deviceLabelText.Remove(forget);
-				ElkJoysticks.Forget(forget);
+				if (GUILayout.Button(ElkNamesWindow.IsOpen ? "Close key names" : "Key names...", GUILayout.Width(150)))
+				{
+					ElkNamesWindow.Toggle();
+				}
+				GUILayout.Label("Joysticks known by name, your names for keys.");
 			}
+			GUILayout.EndHorizontal();
 			GUI.enabled = true;
 			GUILayout.Space(6);
 		}
@@ -678,7 +663,7 @@ namespace ELK
 			DrawMapButton(slot);
 
 			bool isCapturingThisRow = capturingSlotId == slot.id && ElkCapture.IsCapturing;
-			string bindLabel = isCapturingThisRow ? "Press a key..." : bind.Describe();
+			string bindLabel = isCapturingThisRow ? "Press a key..." : ElkInputNames.DisplayName(bind);
 			GUILayout.Label(bindLabel, GUILayout.Width(BindWidth));
 
 			GUI.enabled = !ElkCapture.IsCapturing;

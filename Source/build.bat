@@ -26,8 +26,10 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  /r:"%TOOLBAR%\ToolbarControl.dll" ^
  "%~dp0ElkBind.cs" ^
  "%~dp0ElkJoysticks.cs" ^
+ "%~dp0ElkInputNames.cs" ^
  "%~dp0ElkCapture.cs" ^
  "%~dp0ElkConflicts.cs" ^
+ "%~dp0ElkShared.cs" ^
  "%~dp0ElkConfig.cs" ^
  "%~dp0ElkSlots.cs" ^
  "%~dp0ElkNodes.cs" ^
@@ -42,9 +44,11 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  "%~dp0Bridges\ElkAaKeys.cs" ^
  "%~dp0Bridges\ElkAaBridge.cs" ^
  "%~dp0Bridges\ElkMjBridge.cs" ^
+ "%~dp0Bridges\ElkKrillBridge.cs" ^
  "%~dp0ElkAddon.cs" ^
  "%~dp0ElkToolbarApp.cs" ^
- "%~dp0ElkWindow.cs"
+ "%~dp0ElkWindow.cs" ^
+ "%~dp0ElkNamesWindow.cs"
 
 if not %errorlevel%==0 (echo BUILD FAILED & exit /b 1)
 echo OK: ELK.dll built into "%OUT%"

@@ -1,5 +1,6 @@
 // Non-blocking conflict warnings, adapted from KRILL's KrillConflicts (MIT):
-// other ELK slots, stock KeyBindings and native hotkeys of supported mods.
+// other ELK slots, KRILL's bindings (when installed), stock KeyBindings and
+// native hotkeys of supported mods, in that order.
 
 using System.Collections.Generic;
 using System.Reflection;
@@ -28,9 +29,16 @@ namespace ELK
 				// not a conflict (see ElkSets.CanCoexist).
 				if (candidate.ConflictsWith(kv.Value) && ElkSets.CanCoexist(excludeSlotId, kv.Key))
 				{
-					hits.Add("ELK '" + kv.Key + "' (" + kv.Value.Describe() + ")");
+					hits.Add("ELK '" + kv.Key + "' (" + ElkInputNames.DisplayWithKey(kv.Value) + ")");
 				}
 			}
+
+			// KRILL answers for its own bindings only (never stock, never
+			// ELK), with physical codes: no call while the candidate's
+			// device is not connected.
+			ElkBind candidatePhysical = candidate.ToPhysical();
+			if (candidatePhysical != null)
+				hits.AddRange(ElkKrillBridge.DescribeBindsOn(candidatePhysical));
 
 			// Stock keybindings hold the physical joystick index: compare
 			// against where the candidate's device is right now (None while
