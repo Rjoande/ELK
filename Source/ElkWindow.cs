@@ -123,7 +123,7 @@ namespace ELK
 
 			if (!AnyBoundIn(activeGroupId))
 			{
-				GUILayout.Label("No hotkeys configured yet. Click Capture or install a preset.");
+				GUILayout.Label("No hotkeys configured yet. Click Capture next to a function, then press the key.");
 			}
 
 			if (ElkCapture.IsCapturing)

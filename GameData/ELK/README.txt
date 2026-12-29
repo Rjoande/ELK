@@ -76,9 +76,9 @@ In the toolbar window:
   keeping its keys.
 
 A non-blocking warning appears under a row if the key you just picked is also
-used by another ELK slot that can be active at the same time, by a stock
-keybinding, or by one of AtmosphereAutopilot's own hotkeys. It is advisory
-only. See "A note about Brakes" below for the one case where it really
+used by another ELK slot that can be active at the same time, by a KRILL
+binding (when KRILL is installed), by a stock keybinding, or by one of
+AtmosphereAutopilot's own hotkeys. It is advisory only. See "A note about Brakes" below for the one case where it really
 matters.
 
 The button is in the Space Center scene only: ELK's hotkeys are global player
@@ -169,7 +169,8 @@ All in GameData/ELK/PluginData/, re-read every time you enter Flight or the
 Space Center, so no game restart is needed after an edit.
 
     ELK.cfg                       global options, SET_NEXT / SET_PREV,
-                                  known joysticks (DEVICES, written by ELK)
+                                  known joysticks and key names (DEVICES,
+                                  INPUT_NAMES, written by ELK)
     ELK_Squad.cfg                 stock hotkeys, sas_autoengage, sas_navball
     ELK_Maneuver.cfg              maneuver node keys, node_add_at,
                                   node_add_seconds
@@ -233,6 +234,16 @@ buttons follow the device, not its number (Windows renumbers joysticks
 between launches): a captured button is tied to the device's name in the
 DEVICES node of ELK.cfg, shows in the window as "<label>.B10", and fires
 on that device wherever it sits.
+
+KEY NAMES: the "Key names..." button in the ELK tab opens a window where you
+can give any key or combination your own name (up to 20 characters, e.g.
+LeftShift+F7 -> Lasers) and edit the label of each joystick. The key column
+and the conflict warnings show the names; the cfg files and KSP.log keep the
+real keys. Enter or leaving the field saves, Esc cancels.
+With KRILL 0.4.0 or later installed (same author), keys and joysticks are
+named in KRILL's window instead: ELK shows KRILL's names, names already
+given in ELK move there, and removing KRILL keeps them all. An older KRILL
+has no window for naming keys: update it.
 
 Each node name and each brace must be on its own line: stock KSP's config
 parser does not handle inline "NODE { key = X }" syntax.
@@ -348,6 +359,8 @@ Optional, never required or bundled, reached by reflection:
     Approach Autopilot    https://github.com/Rjoande/ApproachAutopilot
     MechJeb2              https://github.com/MuMech/MechJeb2
     NavInstruments Cont.  https://github.com/linuxgurugamer/NavInstruments
+    SCANsat               https://github.com/KSPModStewards/SCANsat
+    KRILL                 https://github.com/Rjoande/KRILL
 
 ELK succeeds KSP-Stock-Brake-Toggle (same author, now archived), which
 contributed the brake-toggle slot. The SAS hotkeys are a fresh
