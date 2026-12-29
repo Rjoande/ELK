@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## v1.3.2
 
 ### Added
 - Key names window, opened from the ELK tab: your own names for keys and combinations, shown in the key column and in conflict warnings.
-- With KRILL installed, keys and controllers are named in KRILL and ELK shows those names; names already given in ELK move to KRILL.
+- With KRILL 0.4.0 or later installed, keys and controllers are named in KRILL and ELK shows those names; names already given in ELK move to KRILL.
 - Conflict warnings also show the KRILL keys bound to the same button.
 
 ### Changed
