@@ -4,16 +4,16 @@ Planned changes. Nothing here is a promise: order and scope may change.
 
 ## Next
 
-### Changed
+### Change
 - ELK windows scroll and can be resized in height.
 - AtmosphereAutopilot heading, altitude, vertical speed and speed keys repeat while held.
 
 ## Later
 
-### Added
+### Add
 - Option to launch vessels with the brakes on, from the SPH, the VAB or both.
 - AtmosphereAutopilot comes back on in the same mode when you return to a vessel that was using it.
 - Key set chosen per vessel, already active when that vessel is launched.
 
-### Changed
+### Change
 - `KSP.log` records each captured key and says why a pressed key did nothing.
