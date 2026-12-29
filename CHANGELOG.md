@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased]
+
 ## v1.4.0
 
 ### Added
@@ -8,7 +10,6 @@
 - Conflict warnings also show the KRILL keys bound to the same button.
 
 ### Changed
-- Toolbar icons are now licensed CC BY-SA 4.0; code, configs and documentation stay MIT.
 - Joystick labels moved to the Key names window and are saved on Enter or when leaving the field, not at every character.
 
 ### Fixed
