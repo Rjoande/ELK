@@ -237,10 +237,10 @@ on that device wherever it sits.
 Each node name and each brace must be on its own line: stock KSP's config
 parser does not handle inline "NODE { key = X }" syntax.
 
-PRESETS: a "preset" is one or more of the per-tab files with the keys
-already filled in (never ELK.cfg). To use one: close KSP, replace the
-matching file(s) in GameData/ELK/PluginData/, and relaunch. See Presets/
-on the project page.
+QUICK EXAMPLE: examples/numpad-sas.cfg on the project page puts every SAS
+mode on the numeric keypad, laid out like the navball. Close KSP, paste its
+nodes over the matching ones in GameData/ELK/PluginData/ELK_Squad.cfg, and
+relaunch.
 
 
 ------------------------------------------------------------------------------
@@ -333,7 +333,8 @@ uploading: a nickname is fine. Files are deleted once the issue is closed.
  LICENSE AND LINKS
 ------------------------------------------------------------------------------
 
-MIT - see LICENSE (included in this zip).
+Code, configs and documentation: MIT - see LICENSE.txt in this folder.
+Toolbar icons: CC BY-SA 4.0 - see Textures/LICENSE.txt.
 
 Source, changelog and issue tracker:
     https://github.com/Rjoande/ELK

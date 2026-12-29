@@ -222,10 +222,6 @@ Space Center scene only: ELK's hotkeys are global player bindings with nothing v
 
 The AtmosphereAutopilot tab also has **Import from AA** (moves AA's own hotkeys into the matching ELK slots and clears them in AA, so nothing fires twice), **Export to AA** (the reverse, for keys without modifiers) and **Restore AA keys** (puts back the snapshot ELK takes of AA's keys before its first change, `GameData/AtmosphereAutopilot/ELK_AtmosphereAutopilot_default-backup.txt`). These are the only times ELK writes another mod's file, and only on your click. The MechJeb2 tab has **Copy from SAS** / **Copy to SAS**, which mirror the 10 stock SAS keys onto the matching SmartASS slots or back without clearing the source: with key sets, both can live on the same keys.
 
-### Presets
-
-A "preset" is one or more per-tab cfg files with the keys already filled in; `ELK.cfg` stays yours. You can find a selection in [`Presets/`](Presets/), with its own README on making and installing them. To use one, close KSP, replace the matching file(s) in `GameData/ELK/PluginData/`, and relaunch.
-
 ## Why not bind Brakes to `B`
 
 (And why there is no `BRAKES_ON` / `BRAKES_OFF`: stock `B` already sets the brakes on when pressed and off when released, so "off" is just a tap of `B`, and an "on" key would be `BRAKES_TOGGLE` minus the release.)
@@ -246,7 +242,7 @@ Built and tested against KSP 1.12.5. No mod dependency for the hotkeys; the tool
 
 - **Joystick buttons** are bound by device name, and the matching of names to Unity's joystick numbers has only been verified on Windows. If a bound button stops firing after replugging or relaunching, rebind it and attach your `Player.log` to the report (Linux: `~/.config/unity3d/Squad/Kerbal Space Program/Player.log`; macOS: `~/Library/Logs/Squad/Kerbal Space Program/Player.log`).
 - A controller or panel that relies on a Windows-only vendor driver for its buttons may not be seen by Unity at all on other systems; ELK can only bind what the game sees as a key or joystick button.
-- **macOS:** `Command` works as a modifier, but some combinations (`Cmd+Q`, `Cmd+H`, `Cmd+Tab`...) are taken by the system before KSP sees them; F-keys may need `Fn`, and keyboards without a numeric keypad can't use the `NumPad` preset.
+- **macOS:** `Command` works as a modifier, but some combinations (`Cmd+Q`, `Cmd+H`, `Cmd+Tab`...) are taken by the system before KSP sees them; F-keys may need `Fn`, and keyboards without a numeric keypad can't use the numeric keypad example.
 
 ## Contributing
 

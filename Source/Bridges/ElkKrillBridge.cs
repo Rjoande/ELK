@@ -26,6 +26,7 @@ namespace ELK
 		private static MethodInfo describeBindsOn;
 
 		private static bool subscribed;
+		private static readonly SceneListener sceneListener = new SceneListener();
 
 		/// <summary>True if KRILL.dll is loaded. Cached: the loaded assemblies never change during a session.</summary>
 		public static bool IsInstalled()
@@ -147,17 +148,24 @@ namespace ELK
 			if (subscribed)
 				return;
 			subscribed = true;
-			GameEvents.onGameSceneLoadRequested.Add(OnSceneLoadRequested);
 			Application.quitting += OnQuitting;
+			GameEvents.onGameSceneLoadRequested.Add(sceneListener.OnSceneLoadRequested);
 		}
 
-		private static void OnSceneLoadRequested(GameScenes target)
+		// KSP's events reject static methods: EvtDelegate's constructor reads
+		// evt.Target.GetType(), and Target is null for a static method
+		// (NullReferenceException inside Add). Hence an instance, never a
+		// MonoBehaviour: it has to outlive every scene.
+		private sealed class SceneListener
 		{
-			GameScenes from = HighLogic.LoadedScene;
-			if (from != GameScenes.SPACECENTER && from != GameScenes.EDITOR && from != GameScenes.FLIGHT && from != GameScenes.TRACKSTATION)
-				return;
-			if (IsInstalled())
-				ImportNames("leaving " + from);
+			public void OnSceneLoadRequested(GameScenes target)
+			{
+				GameScenes from = HighLogic.LoadedScene;
+				if (from != GameScenes.SPACECENTER && from != GameScenes.EDITOR && from != GameScenes.FLIGHT && from != GameScenes.TRACKSTATION)
+					return;
+				if (IsInstalled())
+					ImportNames("leaving " + from);
+			}
 		}
 
 		private static void OnQuitting()
