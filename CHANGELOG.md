@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.3.2
+## v1.4.0
 
 ### Added
 - Key names window, opened from the ELK tab: your own names for keys and combinations, shown in the key column and in conflict warnings.
