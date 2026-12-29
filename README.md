@@ -278,14 +278,7 @@ Please reproduce the problem in a fresh game session first, then quit KSP before
 
 ## License
 
-| Material | License | Author |
-|---|---|---|
-| Code, configs, documentation | MIT - see [LICENSE](LICENSE) | Rjoande |
-| Toolbar icons (`GameData/ELK/Textures/`) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
-| Images in `assets/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Rjoande |
-| Screenshots in `docs/images/` (mod windows only, not the game graphics) | [CC BY-SA 4.0](docs/images/LICENSE.txt) | Rjoande |
-
-The download carries the license texts in `GameData/ELK/LICENSE.txt` and `GameData/ELK/Textures/LICENSE.txt`.
+MIT - see [LICENSE](LICENSE); the download carries it in `GameData/ELK/LICENSE.txt`. It covers code, configs, documentation, icons and images. In screenshots it covers only the mod windows, not the game graphics.
 
 Kerbal Space Program, the Kerbals and all related characters, names, marks and settings belong to their respective owners. They appear here as fan content and are not covered by this license. This project is not affiliated with or endorsed by the owners of Kerbal Space Program.
 

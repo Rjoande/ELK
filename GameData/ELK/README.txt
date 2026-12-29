@@ -344,8 +344,7 @@ uploading: a nickname is fine. Files are deleted once the issue is closed.
  LICENSE AND LINKS
 ------------------------------------------------------------------------------
 
-Code, configs and documentation: MIT - see LICENSE.txt in this folder.
-Toolbar icons: CC BY-SA 4.0 - see Textures/LICENSE.txt.
+MIT - see LICENSE.txt in this folder.
 
 Source, changelog and issue tracker:
     https://github.com/Rjoande/ELK
